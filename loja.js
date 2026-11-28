@@ -290,8 +290,8 @@
       const a = checkout.addr;
       let optsHtml = '';
       if (checkout.loadingShip) optsHtml = `<p class="notice">Calculando o frete para o seu CEP…</p>`;
-      else if (checkout.shipError) optsHtml = `<p class="notice warn">${esc(checkout.shipError)}</p>`;
-      else if (checkout.opts.length) optsHtml = `<div class="opts" role="radiogroup" aria-label="Formas de entrega">${checkout.opts.map(o => `
+      else if (checkout.shipError && !checkout.opts.length) optsHtml = `<p class="notice warn">${esc(checkout.shipError)}</p>`;
+      else if (checkout.opts.length) optsHtml = (checkout.shipError ? `<p class="notice warn">${esc(checkout.shipError)}</p>` : '') + `<div class="opts" role="radiogroup" aria-label="Formas de entrega">${checkout.opts.map(o => `
         <label class="opt"><input type="radio" name="ship" value="${esc(o.id)}" ${checkout.ship && checkout.ship.id === o.id ? 'checked' : ''}>
           <span><b>${esc(o.nome)}</b><small>${esc(o.prazo)}</small></span><span class="v">${shipPrice(o)}</span></label>`).join('')}</div>`;
 
@@ -302,7 +302,8 @@
           <p class="hint"><a href="https://buscacepinter.correios.com.br/" target="_blank" rel="noopener">Não sei meu CEP</a></p>
         </div>
         ${optsHtml}
-        ${a ? `
+        ${a && retirando() ? `<p class="notice">Depois do pagamento você escolhe o dia e o horário para buscar. A Lau manda o endereço pelo WhatsApp.</p>` : ''}
+        ${a && !retirando() ? `
           <p class="group-title">Endereço de entrega</p>
           <div class="field"><label for="rua">Rua</label><input id="rua" autocomplete="address-line1" value="${esc(a.rua)}"></div>
           <div class="row3">
@@ -381,6 +382,7 @@
     } else {
       checkout.opts = [FRETE_COMBINAR];
     }
+    checkout.opts = [...checkout.opts, RETIRADA];
     checkout.loadingShip = false;
     if (checkout.opts.length === 1) checkout.ship = checkout.opts[0];
     renderSheet();
@@ -388,6 +390,9 @@
   }
 
   const FRETE_COMBINAR = { id: 'correios-combinar', nome: 'Correios', prazo: 'A Lau informa o valor e o prazo pelo WhatsApp', preco: 0, combinar: true };
+  // Retirada na casa da Lau: grátis para qualquer CEP; o endereço vai pelo WhatsApp quando a cliente agenda.
+  const RETIRADA = { id: 'retirada', nome: `Retirar com a Lau em ${LOCAL.nome}`, prazo: 'Agende o dia e o horário depois do pagamento', preco: 0 };
+  const retirando = () => !!(checkout.ship && checkout.ship.id === RETIRADA.id);
 
   // ---------- Pagamento ----------
   function validate() {
@@ -395,7 +400,7 @@
     if (!cliente.nome || cliente.nome.trim().split(/\s+/).length < 2) bad.push(['nome', 'Escreva nome e sobrenome.']);
     if (digits(cliente.whatsapp).length < 10) bad.push(['whats', 'Informe o WhatsApp com DDD.']);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cliente.email || '')) bad.push(['email', 'Confira o e-mail.']);
-    if (!checkout.addr.rua || !checkout.addr.numero || !checkout.addr.bairro) bad.push(['endereco', 'Volte e complete rua, número e bairro.']);
+    if (!retirando() && (!checkout.addr.rua || !checkout.addr.numero || !checkout.addr.bairro)) bad.push(['endereco', 'Volte e complete rua, número e bairro.']);
     document.querySelectorAll('.field .err').forEach(e => e.remove());
     bad.forEach(([k, msg]) => {
       const el = $(k);
@@ -427,7 +432,7 @@
       ...bagItems().map(p => `• ${p.code} · ${p.name} (${p.material}) · ${money(p.sellPrice)}`),
       '',
       `Entrega: ${checkout.ship.nome} (${shipPrice(checkout.ship)})`,
-      `${a.rua}, ${a.numero}${a.complemento ? ` – ${a.complemento}` : ''} · ${a.bairro} · ${a.cidade}/${a.uf} · CEP ${fmtCep(checkout.cep)}`,
+      retirando() ? 'Vou buscar com você: me manda o endereço e os horários?' : `${a.rua}, ${a.numero}${a.complemento ? ` – ${a.complemento}` : ''} · ${a.bairro} · ${a.cidade}/${a.uf} · CEP ${fmtCep(checkout.cep)}`,
       `Total: ${money(subtotal() + checkout.ship.preco)}${checkout.ship.combinar ? ' + frete' : ''}`,
       '',
       `${cliente.nome} · ${cliente.email}`,

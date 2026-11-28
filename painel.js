@@ -21,6 +21,7 @@
     pecas: ic('<path d="M7 4h10l4 5-9 11L3 9z"/><path d="M3 9h18M9 4l3 5 3-5M12 20 9 9m3 11 3-11"/>'),
     vender: ic('<path d="M4 7h16l-1.5 12a2 2 0 0 1-2 1.8h-9a2 2 0 0 1-2-1.8z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/>'),
     pedidos: ic('<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>'),
+    agenda: ic('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
     resumo: ic('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
     ajustes: ic('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
     mais: ic('<path d="M12 5v14M5 12h14"/>'),
@@ -50,6 +51,7 @@
     { id: 'pecas', label: 'Peças' },
     { id: 'vender', label: 'Vender' },
     { id: 'pedidos', label: 'Pedidos' },
+    { id: 'agenda', label: 'Agenda' },
     { id: 'resumo', label: 'Resumo' },
     { id: 'ajustes', label: 'Ajustes' },
   ];
@@ -58,7 +60,7 @@
 
   let db = null;
   const S = {
-    sessao: null, produtos: [], vendas: [], pedidos: [], pagina: 'pecas',
+    sessao: null, produtos: [], vendas: [], pedidos: [], visitas: [], bloqueios: [], pagina: 'pecas', cancelando: null,
     filtro: { q: '', tipo: '', st: 'disponivel' },
     venda: { ids: [], desconto: '', descTipo: 'R$', cliente: '', pagamento: 'Pix', parcelas: 1, q: '' },
     pedFiltro: 'enviar',
@@ -163,8 +165,8 @@
   }
 
   async function carregar(partes) {
-    const p = partes || ['produtos', 'vendas', 'pedidos'];
-    const fn = { produtos: () => db.listarProdutos(), vendas: () => db.listarVendas(), pedidos: () => db.listarPedidos() };
+    const p = partes || ['produtos', 'vendas', 'pedidos', 'visitas', 'bloqueios'];
+    const fn = { produtos: () => db.listarProdutos(), vendas: () => db.listarVendas(), pedidos: () => db.listarPedidos(), visitas: () => db.listarVisitas(), bloqueios: () => db.listarBloqueios() };
     const res = await Promise.allSettled(p.map(k => fn[k]()));
     res.forEach((r, i) => { if (r.status === 'fulfilled') S[p[i]] = r.value; else falha(r.reason); });
   }
@@ -189,10 +191,64 @@
   function render() {
     renderNav();
     const v = $('view');
-    v.innerHTML = ({ pecas: pgPecas, vender: pgVender, pedidos: pgPedidos, resumo: pgResumo, ajustes: pgAjustes })[S.pagina]();
+    v.innerHTML = ({ pecas: pgPecas, vender: pgVender, pedidos: pgPedidos, agenda: pgAgenda, resumo: pgResumo, ajustes: pgAjustes })[S.pagina]();
     if (S.pagina === 'pecas') renderLista();
     if (S.pagina === 'vender') { renderResultados(); renderTicket(); }
     if (S.pagina === 'pedidos') renderPedidos();
+  }
+
+  /* ================================================================== */
+  /* Agenda de visitas                                                   */
+  /* ================================================================== */
+  const SP = { timeZone: 'America/Sao_Paulo' };
+  const diaSP = (iso) => new Date(iso).toLocaleDateString('en-CA', SP); // AAAA-MM-DD
+  function quandoTxt(iso) {
+    const d = diaSP(iso);
+    const hoje = diaSP(new Date().toISOString());
+    const amanha = diaSP(new Date(Date.now() + 86400e3).toISOString());
+    const h = new Date(iso).toLocaleTimeString('pt-BR', { ...SP, hour: '2-digit', minute: '2-digit' }).replace(':00', 'h');
+    const dia = d === hoje ? 'hoje' : d === amanha ? 'amanhã' : new Date(iso).toLocaleDateString('pt-BR', { ...SP, weekday: 'long', day: 'numeric', month: 'numeric' });
+    return `${dia}, às ${h}`;
+  }
+  const oQue = (v) => v.pedidos && v.pedidos.numero ? `retirada do pedido #${v.pedidos.numero}` : 'visita';
+  function whatsVisita(v, texto) {
+    let d = digits(v.whatsapp);
+    if (d.length <= 11) d = '55' + d;
+    return `https://wa.me/${d}?text=${encodeURIComponent(texto)}`;
+  }
+
+  function pgAgenda() {
+    if (!nuvem()) {
+      return `<div class="head"><div><h1>Agenda</h1></div></div>
+        <div class="empty"><h3>As visitas marcadas pelo site aparecem aqui</h3><p>A agenda funciona quando o painel está conectado ao Supabase.</p></div>`;
+    }
+    const porDia = {};
+    S.visitas.forEach(v => { (porDia[diaSP(v.inicio)] = porDia[diaSP(v.inicio)] || []).push(v); });
+    const lista = Object.keys(porDia).sort().map(d => `
+      <h3 style="font-family:var(--serif);font-weight:400;color:var(--gold-l);margin:18px 0 8px;text-transform:capitalize">${esc(new Date(porDia[d][0].inicio).toLocaleDateString('pt-BR', { ...SP, weekday: 'long', day: 'numeric', month: 'long' }))}</h3>
+      <div class="list">${porDia[d].map(v => {
+        const nome1 = String(v.nome || '').split(' ')[0];
+        const lembrete = `Olá, ${nome1}! Aqui é a Lau, da LauSemijoias. Passando para lembrar da sua ${oQue(v)} ${quandoTxt(v.inicio)}. Te espero!`;
+        const confirmando = S.cancelando === v.id;
+        return `<div class="item" style="grid-template-columns:64px 1fr">
+          <span class="thumb" style="font-family:var(--serif);color:var(--gold-l);font-size:16px">${esc(hora(v.inicio))}</span>
+          <span class="t"><b>${esc(v.nome)}</b><span>${esc(oQue(v).replace(/^./, c => c.toUpperCase()))} · WhatsApp ${esc(v.whatsapp)}</span>
+            <span class="acts" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+              <a class="btn gold" href="${esc(whatsVisita(v, lembrete))}" target="_blank" rel="noopener">Lembrar</a>
+              <a class="btn line" href="${esc(whatsVisita(v, `Olá, ${nome1}! Aqui é a Lau, da LauSemijoias, sobre a sua ${oQue(v)} ${quandoTxt(v.inicio)}.`))}" target="_blank" rel="noopener">WhatsApp</a>
+              <button class="btn ${confirmando ? 'gold' : 'quiet'}" data-act="cancelarVisita" data-id="${esc(v.id)}">${confirmando ? 'Confirmar cancelamento' : 'Cancelar'}</button>
+            </span></span></div>`;
+      }).join('')}</div>`).join('');
+    const hoje = diaSP(new Date().toISOString());
+    return `<div class="head"><div><h1>Agenda</h1><p>${S.visitas.length ? `${S.visitas.length} ${S.visitas.length === 1 ? 'visita marcada' : 'visitas marcadas'}.` : 'Nenhuma visita marcada.'} Atendimento de segunda a sexta, das 9h às 17h, e sábado, das 9h às 13h.</p></div>
+        <button class="btn line" data-act="atualizarAg">Atualizar</button></div>
+      ${S.visitas.length ? lista : `<div class="empty"><h3>Nenhuma visita marcada</h3><p>Quando uma cliente marcar um horário pelo site, ele aparece aqui. Toque em Lembrar na véspera para mandar o lembrete pelo WhatsApp.</p></div>`}
+      <section class="box" style="margin-top:24px"><h3>Bloquear um dia</h3>
+        <p>Em dia bloqueado (feriado, viagem) o site não oferece horários. Visitas já marcadas nesse dia continuam: cancele uma a uma se precisar.</p>
+        <div class="acts" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input class="inp" id="agDia" type="date" min="${hoje}" style="max-width:200px"><button class="btn gold" data-act="bloquearDia">Bloquear</button></div>
+        ${S.bloqueios.length ? `<div style="margin-top:12px">${S.bloqueios.map(d => `<div class="kv" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0"><span>${esc(new Date(`${d}T12:00:00-03:00`).toLocaleDateString('pt-BR', { ...SP, weekday: 'long', day: 'numeric', month: 'long' }))}</span><button class="btn quiet" data-act="desbloquearDia" data-k="${esc(d)}">Desbloquear</button></div>`).join('')}</div>` : ''}
+        <div class="acts"><a class="btn line" href="agendar.html" target="_blank" rel="noopener">Abrir a página de agendamento</a></div>
+      </section>`;
   }
 
   /* ================================================================== */
@@ -475,7 +531,7 @@
     ['aguardando', 'Aguardando pagamento', p => p.status === 'aguardando_pagamento'],
     ['cancelado', 'Cancelados', p => p.status === 'cancelado'],
   ];
-  const destino = (p) => { const e = p.entrega || {}; return e.servico === 'local' ? 'Entrega em Brumadinho' : `${e.nome || 'Correios'} para ${e.cidade || ''}${e.uf ? '/' + e.uf : ''}`; };
+  const destino = (p) => { const e = p.entrega || {}; return e.servico === 'retirada' ? 'Retirada' : e.servico === 'local' ? 'Entrega em Brumadinho' : `${e.nome || 'Correios'} para ${e.cidade || ''}${e.uf ? '/' + e.uf : ''}`; };
 
   function pgPedidos() {
     if (!nuvem()) {
@@ -515,12 +571,18 @@
     if (!p) return;
     const e = p.entrega || {};
     const local = e.servico === 'local';
+    const retirada = e.servico === 'retirada';
+    const visita = S.visitas.find(v => v.pedido_id === p.id);
     const nome1 = String(p.cliente_nome || '').split(' ')[0];
-    const msgEnvio = local
+    const msgEnvio = retirada
+      ? `Olá, ${nome1}! Aqui é a Lau, da LauSemijoias. Seu pedido #${p.numero} está pronto para retirar. Qual o melhor horário para você? Se preferir, agende em ${location.origin}/agendar.html?pedido=${p.id}`
+      : local
       ? `Olá, ${nome1}! Aqui é a Lau, da LauSemijoias. Seu pedido #${p.numero} já está separado. Qual o melhor horário para eu entregar?`
       : `Olá, ${nome1}! Aqui é a Lau, da LauSemijoias. Seu pedido #${p.numero} foi enviado pelos Correios.${p.rastreio ? ` Código de rastreio: ${p.rastreio}. Acompanhe em https://rastreamento.correios.com.br` : ''}`;
     let acoes = '';
-    if (p.status === 'pago') {
+    if (p.status === 'pago' && retirada) {
+      acoes = `<button class="btn gold" data-act="pedSt" data-id="${p.id}" data-k="entregue">Retirado pela cliente</button>`;
+    } else if (p.status === 'pago') {
       acoes = local
         ? `<button class="btn gold" data-act="pedSt" data-id="${p.id}" data-k="enviado">Saiu para entrega</button>`
         : `<button class="btn gold" data-act="pedSt" data-id="${p.id}" data-k="enviado">Marcar como enviado</button>`;
@@ -540,8 +602,10 @@
       </div>
       <div class="box"><h3>Entrega</h3>
         <div class="kv"><span>${esc(e.nome || (local ? 'Entrega da Lau' : 'Correios'))}${e.prazo ? `, ${esc(e.prazo)}` : ''}</span>
-        <b style="font-weight:500">${esc(e.rua)}, ${esc(e.numero)}${e.complemento ? `, ${esc(e.complemento)}` : ''}<br>${esc(e.bairro)}, ${esc(e.cidade)}/${esc(e.uf)}<br>CEP ${esc(String(e.cep || '').replace(/^(\d{5})(\d{3})$/, '$1-$2'))}</b></div>
-        ${!local && ['pago', 'enviado'].includes(p.status) ? `<label class="field"><span>Código de rastreio</span><input class="inp" id="pRast" value="${esc(p.rastreio || '')}" placeholder="Ex.: AB123456789BR" maxlength="30" style="text-transform:uppercase"></label>` : (p.rastreio ? `<div class="kv"><span>Rastreio</span><b>${esc(p.rastreio)}</b></div>` : '')}
+        ${retirada
+          ? `<b style="font-weight:500">${visita ? `Marcada para ${esc(quandoTxt(visita.inicio))}` : 'Ainda sem horário marcado'}</b>`
+          : `<b style="font-weight:500">${esc(e.rua)}, ${esc(e.numero)}${e.complemento ? `, ${esc(e.complemento)}` : ''}<br>${esc(e.bairro)}, ${esc(e.cidade)}/${esc(e.uf)}<br>CEP ${esc(String(e.cep || '').replace(/^(\d{5})(\d{3})$/, '$1-$2'))}</b>`}</div>
+        ${!local && !retirada && ['pago', 'enviado'].includes(p.status) ? `<label class="field"><span>Código de rastreio</span><input class="inp" id="pRast" value="${esc(p.rastreio || '')}" placeholder="Ex.: AB123456789BR" maxlength="30" style="text-transform:uppercase"></label>` : (p.rastreio ? `<div class="kv"><span>Rastreio</span><b>${esc(p.rastreio)}</b></div>` : '')}
       </div>
       <div class="box"><h3>Cliente</h3>
         <div class="kv"><b style="font-weight:500">${esc(p.cliente_nome)}</b>
@@ -840,6 +904,23 @@
     concluir: concluirVenda,
     limpar: () => { S.venda = { ...S.venda, ids: [], desconto: '', cliente: '', parcelas: 1 }; renderResultados(); renderTicket(); },
     fped: (b) => { S.pedFiltro = b.dataset.k; document.querySelectorAll('[data-act=fped]').forEach(x => x.setAttribute('aria-pressed', x === b)); renderPedidos(); },
+    atualizarAg: async (b) => { b.disabled = true; await carregar(['visitas', 'bloqueios', 'pedidos']); render(); toast('Agenda atualizada.'); },
+    cancelarVisita: async (b) => {
+      const id = b.dataset.id;
+      if (S.cancelando !== id) { S.cancelando = id; render(); return; }
+      b.disabled = true;
+      try { await db.cancelarVisita(id); S.cancelando = null; await carregar(['visitas']); render(); toast('Visita cancelada. O horário voltou a ficar livre.'); } catch (e) { falha(e); b.disabled = false; }
+    },
+    bloquearDia: async (b) => {
+      const dia = ($('agDia') || {}).value;
+      if (!dia) { toast('Escolha o dia para bloquear.', true); return; }
+      b.disabled = true;
+      try { await db.bloquearDia(dia); await carregar(['bloqueios']); render(); toast('Dia bloqueado no site.'); } catch (e) { falha(e); b.disabled = false; }
+    },
+    desbloquearDia: async (b) => {
+      b.disabled = true;
+      try { await db.desbloquearDia(b.dataset.k); await carregar(['bloqueios']); render(); toast('Dia liberado de novo.'); } catch (e) { falha(e); b.disabled = false; }
+    },
     atualizarPed: async (b) => { b.disabled = true; await carregar(['pedidos', 'produtos']); render(); toast('Pedidos atualizados.'); },
     pedido: (b) => abrirPedido(b.dataset.id),
     pedSt: mudarPedido,

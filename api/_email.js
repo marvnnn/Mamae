@@ -25,10 +25,14 @@ function montarEmail(pedido, tipo, siteUrl) {
   const conflito = tipo === 'conflito';
   const itens = pedido.pedido_itens || [];
   const entrega = pedido.entrega || {};
-  const end = enderecoLinhas(entrega);
+  const retirada = entrega.servico === 'retirada';
+  const end = retirada ? [] : enderecoLinhas(entrega);
   const nome = primeiroNome(pedido.cliente_nome);
   const wa = `https://wa.me/${LOJA_WHATSAPP}?text=${encodeURIComponent(`Olá, Lau! Meu pedido é o nº ${n}.`)}`;
-  const acompanhar = `${String(siteUrl || '').replace(/\/$/, '')}/pedido.html?id=${pedido.id}`;
+  const base = String(siteUrl || '').replace(/\/$/, '');
+  const acompanhar = `${base}/pedido.html?id=${pedido.id}`;
+  const agendar = `${base}/agendar.html?pedido=${pedido.id}`;
+  const podeAgendar = retirada && !conflito && pedido.id;
 
   const assunto = conflito
     ? `Pedido nº ${n}: uma peça não está mais disponível`
@@ -66,6 +70,9 @@ function montarEmail(pedido, tipo, siteUrl) {
     </table>
     <p style="margin:24px 0 4px;color:#8d8577;font-size:12px;letter-spacing:2px">ENTREGA</p>
     <p style="margin:0;color:#d6cfc2;font-size:14px;line-height:1.6">${[entrega.nome, entrega.prazo, ...end].filter(Boolean).map(esc).join('<br>')}</p>
+    ${podeAgendar ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px 0 0"><tr><td style="border:1px solid ${OURO};border-radius:2px">
+      <a href="${esc(agendar)}" style="display:inline-block;padding:12px 22px;color:${OURO};font-family:Arial,sans-serif;font-size:14px;font-weight:bold;text-decoration:none">Agendar a retirada</a>
+    </td></tr></table>` : ''}
     <p style="margin:28px 0 12px;color:#d6cfc2;font-size:14px;line-height:1.6">${esc(ajuda)}</p>
     <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto"><tr><td style="background:${OURO};border-radius:2px">
       <a href="${esc(wa)}" style="display:inline-block;padding:14px 26px;color:${PRETO};font-family:Arial,sans-serif;font-size:14px;font-weight:bold;text-decoration:none">Falar com a Lau no WhatsApp</a>
@@ -95,6 +102,7 @@ function montarEmail(pedido, tipo, siteUrl) {
     '',
     'Entrega:',
     ...[entrega.nome, entrega.prazo, ...end].filter(Boolean),
+    podeAgendar ? `Agendar a retirada: ${agendar}` : '',
     '',
     ajuda,
     `WhatsApp: ${wa}`,

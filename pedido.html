@@ -69,7 +69,8 @@
             ${p.rastreio ? `<div class="row"><span>Rastreio</span><span>${esc(p.rastreio)}</span></div>` : ''}
             <div class="row tot"><span>Total</span><span>${money(p.total)}</span></div>
           </div>
-          <a class="btn" href="index.html">Voltar para a loja</a>${whats}`;
+          ${p.retirada && ['pago', 'enviado'].includes(p.status) ? `<p class="lead">Escolha o dia e o horário para buscar suas peças. A Lau manda o endereço pelo WhatsApp.</p><a class="btn" href="agendar.html?pedido=${encodeURIComponent(id)}">Agendar a retirada</a>` : ''}
+          <a class="btn${p.retirada && p.status === 'pago' ? ' ghost' : ''}" href="index.html">Voltar para a loja</a>${whats}`;
       }
 
       async function check() {

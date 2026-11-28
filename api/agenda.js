@@ -1,0 +1,40 @@
+// GET  /api/agenda                                   →  { dias: [{ dia: 'AAAA-MM-DD', horas: ['09:00', ...] }] }
+// POST /api/agenda { inicio, nome, whatsapp, pedido? } →  { ok: true, inicio }  (409 se o horário já foi marcado)
+// Visitas à Lau para ver as peças ou retirar um pedido. Não devolve dados de outras clientes, só horários livres.
+const { send, readJson, digits, isUuid, db, rpc } = require('./_lib');
+const { validarInicio, montarAgenda } = require('./_agenda');
+
+const limpa = (s, max) => String(s || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, max);
+
+async function livres() {
+  const agora = new Date();
+  const [visitas, bloqueios] = await Promise.all([
+    db(`visitas?status=eq.marcada&inicio=gt.${encodeURIComponent(agora.toISOString())}&select=inicio`),
+    db(`dias_bloqueados?dia=gte.${agora.toISOString().slice(0, 10)}&select=dia`),
+  ]);
+  return montarAgenda(agora, visitas.map(v => v.inicio), bloqueios.map(b => b.dia));
+}
+
+module.exports = async (req, res) => {
+  try {
+    if (req.method === 'GET') return send(res, 200, { dias: await livres() });
+    if (req.method !== 'POST') return send(res, 405, { erro: 'Use GET ou POST' });
+
+    const b = await readJson(req);
+    const inicio = validarInicio(b.inicio);
+    const nome = limpa(b.nome, 100);
+    const whatsapp = digits(b.whatsapp).slice(0, 13);
+    const pedido = isUuid(b.pedido) ? b.pedido : null;
+    if (!inicio) return send(res, 400, { erro: 'Escolha um dos horários disponíveis.' });
+    if (nome.length < 2) return send(res, 400, { erro: 'Informe seu nome.' });
+    if (whatsapp.length < 10) return send(res, 400, { erro: 'Informe o WhatsApp com DDD.' });
+
+    const r = await rpc('marcar_visita', { p_inicio: inicio, p_nome: nome, p_whatsapp: whatsapp, p_pedido: pedido });
+    if (r === 'ok') return send(res, 200, { ok: true, inicio });
+    if (r === 'ja_tem') return send(res, 409, { erro: 'Você já tem uma visita marcada. Para mudar o horário, fale com a Lau pelo WhatsApp.' });
+    return send(res, 409, { erro: 'Esse horário acabou de ser marcado por outra pessoa. Escolha outro.', dias: await livres() });
+  } catch (e) {
+    console.error('agenda', e);
+    return send(res, 500, { erro: 'Não foi possível acessar a agenda agora.' });
+  }
+};

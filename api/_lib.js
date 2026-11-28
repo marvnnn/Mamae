@@ -18,6 +18,8 @@ const PARCELAS_MAX = 6;
 // Caixa pequena para joias (mínimo aceito pelos Correios), em cm.
 const CAIXA = { width: 11, height: 4, length: 16 };
 const EMBALAGEM_G = 120;
+// Retirada na casa da Lau: grátis e oferecida para qualquer CEP (o horário é agendado depois do pagamento).
+const RETIRADA = { id: 'retirada', nome: 'Retirar com a Lau em Brumadinho', prazo: 'Agende o dia e o horário depois do pagamento', preco: 0 };
 // Contato da loja (públicos): usados no e-mail de confirmação do pedido.
 const LOJA_WHATSAPP = '5531999431468';
 const EMAIL_RESPOSTA = 'contatolausemi@gmail.com';
@@ -96,7 +98,7 @@ async function cotarFrete(cep, produtos) {
   const end = await enderecoDoCep(cep);
   if (!end) return { erro: 'CEP não encontrado' };
   if (ehLocal(end)) {
-    return { endereco: end, opcoes: [{ id: 'local', nome: `Entrega da Lau em ${CIDADE_LOCAL.nome}`, prazo: 'Combinada pelo WhatsApp depois do pagamento', preco: CIDADE_LOCAL.taxa }] };
+    return { endereco: end, opcoes: [{ id: 'local', nome: `Entrega da Lau em ${CIDADE_LOCAL.nome}`, prazo: 'Combinada pelo WhatsApp depois do pagamento', preco: CIDADE_LOCAL.taxa }, RETIRADA] };
   }
 
   const base = process.env.MELHOR_ENVIO_SANDBOX ? 'https://sandbox.melhorenvio.com.br' : 'https://melhorenvio.com.br';
@@ -127,10 +129,10 @@ async function cotarFrete(cep, produtos) {
       return { id: `me-${s.id}`, nome: `Correios ${s.name}`, prazo: `Chega em até ${dias} dias úteis`, preco: round2(Number(s.custom_price || s.price)) };
     })
     .sort((a, b) => a.preco - b.preco);
-  return { endereco: end, opcoes };
+  return { endereco: end, opcoes: [...opcoes, RETIRADA] };
 }
 
 module.exports = {
-  CIDADE_LOCAL, RESERVA_MINUTOS, PARCELAS_MAX, LOJA_WHATSAPP, EMAIL_RESPOSTA, EMAIL_REMETENTE,
-  env, send, readJson, digits, isUuid, round2, db, rpc, produtosPorIds, cotarFrete,
+  CIDADE_LOCAL, RETIRADA, RESERVA_MINUTOS, PARCELAS_MAX, LOJA_WHATSAPP, EMAIL_RESPOSTA, EMAIL_REMETENTE,
+  env, send, readJson, digits, isUuid, round2, db, rpc, produtosPorIds, cotarFrete, enderecoDoCep,
 };

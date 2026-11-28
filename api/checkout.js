@@ -2,7 +2,7 @@
 // O navegador manda só ids das peças, o serviço de entrega escolhido e os dados da cliente.
 // Preço, frete e disponibilidade são recalculados aqui, a partir do banco e do Melhor Envio.
 const {
-  RESERVA_MINUTOS, PARCELAS_MAX, env, send, readJson, digits, round2, db, rpc, produtosPorIds, cotarFrete,
+  RESERVA_MINUTOS, PARCELAS_MAX, RETIRADA, env, send, readJson, digits, round2, db, rpc, produtosPorIds, cotarFrete, enderecoDoCep,
 } = require('./_lib');
 
 const limpa = (s, max = 120) => String(s || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, max);
@@ -18,7 +18,9 @@ function validar(body) {
   if (cliente.nome.split(/\s+/).length < 2) return 'Informe nome e sobrenome.';
   if (cliente.whatsapp.length < 10) return 'Informe o WhatsApp com DDD.';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cliente.email)) return 'Confira o e-mail.';
-  if (entrega.cep.length !== 8 || !entrega.rua || !entrega.numero || !entrega.bairro) return 'Complete o endereço de entrega.';
+  if (entrega.cep.length !== 8) return 'Informe o CEP.';
+  // Na retirada a cliente busca na casa da Lau: o endereço dela não é necessário.
+  if (entrega.servico !== RETIRADA.id && (!entrega.rua || !entrega.numero || !entrega.bairro)) return 'Complete o endereço de entrega.';
   if (!Array.isArray(body.itens) || !body.itens.length) return 'A sacola está vazia.';
   return { cliente, entrega, itens: body.itens };
 }
@@ -37,7 +39,10 @@ module.exports = async (req, res) => {
     }
 
     // Frete recalculado: o preço que a cliente viu na tela não é confiável.
-    const cot = await cotarFrete(v.entrega.cep, produtos);
+    // A retirada não depende dos Correios: não chama o Melhor Envio.
+    const cot = v.entrega.servico === RETIRADA.id
+      ? { endereco: (await enderecoDoCep(v.entrega.cep)) || {}, opcoes: [RETIRADA] }
+      : await cotarFrete(v.entrega.cep, produtos);
     if (cot.erro) return send(res, 400, { erro: cot.erro });
     const opcao = cot.opcoes.find(o => o.id === v.entrega.servico);
     if (!opcao) return send(res, 400, { erro: 'Essa forma de entrega não está disponível para o CEP. Escolha de novo.' });

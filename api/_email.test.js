@@ -140,3 +140,13 @@ test('mostra o prazo da entrega', () => {
   assert.ok(html.includes('Combinada pelo WhatsApp depois do pagamento'));
   assert.ok(texto.includes('Combinada pelo WhatsApp depois do pagamento'));
 });
+
+test('retirada: sem endereço da cliente e com link para agendar', () => {
+  const p = pedidoBase();
+  p.entrega = { servico: 'retirada', nome: 'Retirar com a Lau em Brumadinho', prazo: 'Agende o dia e o horário depois do pagamento', rua: 'Rua X', numero: '10', bairro: 'Centro', cidade: 'Belo Horizonte', uf: 'MG', cep: '30110000' };
+  const { html, texto } = montarEmail(p, 'ok', SITE);
+  assert.ok(!html.includes('Rua X'));
+  assert.ok(html.includes(`${SITE}/agendar.html?pedido=${ID}`));
+  assert.match(html, /Agendar a retirada/);
+  assert.ok(texto.includes(`${SITE}/agendar.html?pedido=${ID}`));
+});

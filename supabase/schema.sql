@@ -297,3 +297,45 @@ create policy "admin apaga fotos" on storage.objects for delete using (bucket_id
 
 -- Depois de criar o usuário da Lau em Authentication → Users, rode (trocando o e-mail):
 --   insert into admins (user_id) select id from auth.users where email = 'email-da-lau@exemplo.com';
+
+-- ---------- Agenda de visitas (retirada ou para ver as peças) ----------
+-- Horários de atendimento ficam em api/_agenda.js. Um horário só pode ter uma visita marcada.
+create table if not exists visitas (
+  id uuid primary key default gen_random_uuid(),
+  inicio timestamptz not null,
+  nome text not null,
+  whatsapp text not null,
+  pedido_id uuid references pedidos (id) on delete set null,
+  status text not null default 'marcada' check (status in ('marcada', 'cancelada')),
+  criado_em timestamptz not null default now()
+);
+create unique index if not exists visitas_horario_unico on visitas (inicio) where status = 'marcada';
+alter table visitas enable row level security;
+create policy "admin gerencia visitas" on visitas for all using (is_admin()) with check (is_admin());
+
+create table if not exists dias_bloqueados (
+  dia date primary key,
+  criado_em timestamptz not null default now()
+);
+alter table dias_bloqueados enable row level security;
+create policy "admin gerencia dias bloqueados" on dias_bloqueados for all using (is_admin()) with check (is_admin());
+
+-- Marca a visita (chamada só pelo servidor). Devolve 'ok', 'ocupado', 'ja_tem' ou 'bloqueado'.
+create or replace function marcar_visita(p_inicio timestamptz, p_nome text, p_whatsapp text, p_pedido uuid)
+returns text language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from dias_bloqueados where dia = (p_inicio at time zone 'America/Sao_Paulo')::date) then
+    return 'bloqueado';
+  end if;
+  if exists (select 1 from visitas where whatsapp = p_whatsapp and status = 'marcada' and inicio > now()) then
+    return 'ja_tem';
+  end if;
+  begin
+    insert into visitas (inicio, nome, whatsapp, pedido_id)
+    values (p_inicio, p_nome, p_whatsapp, (select id from pedidos where id = p_pedido));
+  exception when unique_violation then
+    return 'ocupado';
+  end;
+  return 'ok';
+end $$;
+revoke execute on function marcar_visita(timestamptz, text, text, uuid) from public, anon, authenticated;

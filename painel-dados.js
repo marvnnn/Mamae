@@ -179,6 +179,8 @@
         });
       },
       async listarPedidos() { return []; },
+      async listarVisitas() { return []; },
+      async listarBloqueios() { return []; },
       async exportar() {
         const [jewelry, sales, deletedCodes] = await Promise.all(['jewelry', 'sales', 'deletedCodes'].map(s => tx(s, 'readonly', t => req(t.objectStore(s).getAll()))));
         return { jewelry, sales, deletedCodes };
@@ -310,6 +312,19 @@
         const [r] = await ok(sb.from('pedidos').update(campos).eq('id', id).select());
         return r;
       },
+
+      // Agenda de visitas (retirada ou para ver as peças). Mostra a partir de 3 horas atrás.
+      async listarVisitas() {
+        const desde = new Date(Date.now() - 3 * 3600e3).toISOString();
+        return ok(sb.from('visitas').select('*, pedidos(numero)').eq('status', 'marcada').gte('inicio', desde).order('inicio'));
+      },
+      async cancelarVisita(id) { await ok(sb.from('visitas').update({ status: 'cancelada' }).eq('id', id)); },
+      async listarBloqueios() {
+        const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+        return (await ok(sb.from('dias_bloqueados').select('dia').gte('dia', hoje).order('dia'))).map(r => r.dia);
+      },
+      async bloquearDia(dia) { await ok(sb.from('dias_bloqueados').upsert({ dia })); },
+      async desbloquearDia(dia) { await ok(sb.from('dias_bloqueados').delete().eq('dia', dia)); },
 
       async exportar() {
         const [produtos, vendas, pedidos] = await Promise.all([this.listarProdutos(), this.listarVendas(), this.listarPedidos()]);
