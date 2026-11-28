@@ -373,7 +373,7 @@
         const r = await fetch(`${CFG.apiBase}/frete`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cep, itens: bag }) });
         const d = await r.json();
         if (!r.ok) throw new Error(d.erro || 'frete');
-        checkout.opts = d.opcoes;
+        checkout.opts = (d.opcoes || []).filter(o => o.id !== RETIRADA.id);
         if (!checkout.opts.length) checkout.shipError = 'Os Correios não atendem esse CEP no momento. Fale com a Lau pelo WhatsApp para combinar outra forma.';
       } catch {
         // Sem cotação dos Correios (Melhor Envio fora do ar ou ainda não configurado): o pedido segue pelo WhatsApp.
@@ -382,7 +382,7 @@
     } else {
       checkout.opts = [FRETE_COMBINAR];
     }
-    checkout.opts = [...checkout.opts, RETIRADA];
+    checkout.opts = [...checkout.opts.filter(o => o.id !== RETIRADA.id), RETIRADA];
     checkout.loadingShip = false;
     if (checkout.opts.length === 1) checkout.ship = checkout.opts[0];
     renderSheet();
