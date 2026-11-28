@@ -30,8 +30,8 @@ function montarEmail(pedido, tipo, siteUrl) {
   const nome = primeiroNome(pedido.cliente_nome);
   const wa = `https://wa.me/${LOJA_WHATSAPP}?text=${encodeURIComponent(`Olá, Lau! Meu pedido é o nº ${n}.`)}`;
   const base = String(siteUrl || '').replace(/\/$/, '');
-  const acompanhar = `${base}/pedido.html?id=${pedido.id}`;
-  const agendar = `${base}/agendar.html?pedido=${pedido.id}`;
+  const acompanhar = `${base}/pedido?id=${pedido.id}`;
+  const agendar = `${base}/agendar?pedido=${pedido.id}`;
   const podeAgendar = retirada && !conflito && pedido.id;
 
   const assunto = conflito

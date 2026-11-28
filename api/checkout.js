@@ -84,9 +84,9 @@ module.exports = async (req, res) => {
         statement_descriptor: 'LAUSEMIJOIAS',
         notification_url: `${site}/api/webhook-mercadopago`,
         back_urls: {
-          success: `${site}/pedido.html?id=${pedido.id}`,
-          pending: `${site}/pedido.html?id=${pedido.id}`,
-          failure: `${site}/pedido.html?id=${pedido.id}`,
+          success: `${site}/pedido?id=${pedido.id}`,
+          pending: `${site}/pedido?id=${pedido.id}`,
+          failure: `${site}/pedido?id=${pedido.id}`,
         },
         auto_return: 'approved',
         payment_methods: { installments: PARCELAS_MAX, excluded_payment_types: [{ id: 'ticket' }] }, // sem boleto: demora para compensar

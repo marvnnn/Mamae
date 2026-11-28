@@ -44,7 +44,7 @@ test('pedido confirmado: assunto, peças, valores, WhatsApp e link', () => {
   assert.ok(html.includes('https://wa.me/5531999431468?text='));
   const wa = html.match(/https:\/\/wa\.me\/5531999431468\?text=([^"&]+)/)[1];
   assert.match(decodeURIComponent(wa), /12/);
-  assert.ok(html.includes(`${SITE}/pedido.html?id=${ID}`));
+  assert.ok(html.includes(`${SITE}/pedido?id=${ID}`));
   assert.ok(!html.includes('undefined'));
   assert.ok(texto.includes('Pedido nº 12'));
   assert.ok(texto.includes('A1'));
@@ -146,9 +146,9 @@ test('retirada: sem endereço da cliente e com link para agendar', () => {
   p.entrega = { servico: 'retirada', nome: 'Retirar com a Lau em Brumadinho', prazo: 'Agende o dia e o horário depois do pagamento', rua: 'Rua X', numero: '10', bairro: 'Centro', cidade: 'Belo Horizonte', uf: 'MG', cep: '30110000' };
   const { html, texto } = montarEmail(p, 'ok', SITE);
   assert.ok(!html.includes('Rua X'));
-  assert.ok(html.includes(`${SITE}/agendar.html?pedido=${ID}`));
+  assert.ok(html.includes(`${SITE}/agendar?pedido=${ID}`));
   assert.match(html, /Agendar a retirada/);
-  assert.ok(texto.includes(`${SITE}/agendar.html?pedido=${ID}`));
+  assert.ok(texto.includes(`${SITE}/agendar?pedido=${ID}`));
 });
 
 const { montarLembrete } = require('./_email');

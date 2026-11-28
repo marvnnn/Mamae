@@ -44,7 +44,7 @@
   </style>
 </head>
 <body>
-  <header><a class="logo" href="index.html" aria-label="LauSemijoias"><img src="img/marca-icone.svg" alt=""><span>SEMI JÓIAS</span></a></header>
+  <header><a class="logo" href="/" aria-label="LauSemijoias"><img src="img/marca-icone.svg" alt=""><span>SEMI JÓIAS</span></a></header>
   <main id="out" aria-live="polite"><h1>Carregando a agenda…</h1></main>
   <script src="loja-config.js"></script>
   <script>
@@ -85,7 +85,7 @@
           <div class="field"><label for="whats">WhatsApp</label><input id="whats" type="tel" inputmode="tel" autocomplete="tel" placeholder="(31) 99999-9999" value="${esc(S.whatsapp)}"></div>
           <div class="field"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" value="${esc(S.email)}"><p style="color:var(--muted);font-size:13px;margin-top:6px">Na véspera, você recebe um lembrete por e-mail.</p></div>
           ${S.erro ? `<p class="notice warn" role="alert">${esc(S.erro)}</p>` : ''}
-          <p style="color:var(--muted);font-size:14px;margin-bottom:10px">Usamos seu nome, WhatsApp e e-mail só para combinar a visita e mandar o lembrete. Veja a <a href="privacidade.html" target="_blank" style="color:var(--gold-l)">política de privacidade</a>.</p>
+          <p style="color:var(--muted);font-size:14px;margin-bottom:10px">Usamos seu nome, WhatsApp e e-mail só para combinar a visita e mandar o lembrete. Veja a <a href="/privacidade" target="_blank" style="color:var(--gold-l)">política de privacidade</a>.</p>
           <button class="btn" id="marcar" ${S.hora && !S.enviando ? '' : 'disabled'}>${S.enviando ? 'Marcando…' : S.hora ? `Marcar ${extenso(S.dia)}, às ${horaTxt(S.hora)}` : 'Escolha um horário'}</button>`;
         document.getElementById('nome').addEventListener('input', (e) => { S.nome = e.target.value; });
         document.getElementById('whats').addEventListener('input', (e) => { S.whatsapp = e.target.value; });
@@ -127,7 +127,7 @@
           <div class="box"><b>${esc(quando)}</b><br>${pedido ? 'Retirada do pedido' : 'Visita'} com a Lau, em Brumadinho.</div>
           <p class="lead">Falta um passo: envie a mensagem para a Lau no WhatsApp. Ela responde com o endereço.</p>
           <a class="btn" href="${link}" target="_blank" rel="noopener">Enviar mensagem para a Lau</a>
-          <a class="btn ghost" href="index.html">Voltar para a loja</a>`;
+          <a class="btn ghost" href="/">Voltar para a loja</a>`;
         location.href = link;
       }
 

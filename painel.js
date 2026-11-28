@@ -248,7 +248,7 @@
         <p>Em dia bloqueado (feriado, viagem) o site não oferece horários. Visitas já marcadas nesse dia continuam: cancele uma a uma se precisar.</p>
         <div class="acts" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input class="inp" id="agDia" type="date" min="${hoje}" style="max-width:200px"><button class="btn gold" data-act="bloquearDia">Bloquear</button></div>
         ${S.bloqueios.length ? `<div style="margin-top:12px">${S.bloqueios.map(d => `<div class="kv" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0"><span>${esc(new Date(`${d}T12:00:00-03:00`).toLocaleDateString('pt-BR', { ...SP, weekday: 'long', day: 'numeric', month: 'long' }))}</span><button class="btn quiet" data-act="desbloquearDia" data-k="${esc(d)}">Desbloquear</button></div>`).join('')}</div>` : ''}
-        <div class="acts"><a class="btn line" href="agendar.html" target="_blank" rel="noopener">Abrir a página de agendamento</a></div>
+        <div class="acts"><a class="btn line" href="/agendar" target="_blank" rel="noopener">Abrir a página de agendamento</a></div>
       </section>`;
   }
 
@@ -576,7 +576,7 @@
     const visita = S.visitas.find(v => v.pedido_id === p.id);
     const nome1 = String(p.cliente_nome || '').split(' ')[0];
     const msgEnvio = retirada
-      ? `Olá, ${nome1}! Aqui é a Lau, da LauSemijoias. Seu pedido #${p.numero} está pronto para retirar. Qual o melhor horário para você? Se preferir, agende em ${location.origin}/agendar.html?pedido=${p.id}`
+      ? `Olá, ${nome1}! Aqui é a Lau, da LauSemijoias. Seu pedido #${p.numero} está pronto para retirar. Qual o melhor horário para você? Se preferir, agende em ${location.origin}/agendar?pedido=${p.id}`
       : local
       ? `Olá, ${nome1}! Aqui é a Lau, da LauSemijoias. Seu pedido #${p.numero} já está separado. Qual o melhor horário para eu entregar?`
       : `Olá, ${nome1}! Aqui é a Lau, da LauSemijoias. Seu pedido #${p.numero} foi enviado pelos Correios.${p.rastreio ? ` Código de rastreio: ${p.rastreio}. Acompanhe em https://rastreamento.correios.com.br` : ''}`;
@@ -810,7 +810,7 @@
           : `<p>No modo prévia, a loja lê o arquivo <b>catalogo.js</b>. Gere de novo sempre que cadastrar ou vender peças e coloque ao lado do <b>index.html</b>.</p>
             <label class="field"><span>WhatsApp da loja, com DDD</span><input class="inp" id="aWa" type="tel" value="${esc(wa)}" placeholder="31 99999-9999"></label>
             <div class="acts"><button class="btn gold" data-act="catalogo">Gerar catálogo da loja</button></div>`}
-          <div class="acts"><a class="btn line" href="index.html" target="_blank" rel="noopener">Abrir a loja</a></div>
+          <div class="acts"><a class="btn line" href="/" target="_blank" rel="noopener">Abrir a loja</a></div>
         </section>
         ${nuvem() ? `<section class="box" id="avisos"><h3>Avisos no celular</h3>${secAvisos()}</section>` : ''}
         ${APP.instalado ? '' : `<section class="box"><h3>Aplicativo no celular</h3>

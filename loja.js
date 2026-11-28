@@ -335,7 +335,7 @@
         <div class="field"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" value="${esc(cliente.email || '')}">
           <p class="hint">Para o comprovante e o código de rastreio.</p></div>
         ${checkout.payError ? `<p class="notice warn" role="alert">${checkout.payError}</p>` : ''}
-        <p class="hint">Ao continuar, você concorda com a <a href="privacidade.html" target="_blank">política de privacidade</a>. Usamos seus dados só para entregar o pedido.</p>`;
+        <p class="hint">Ao continuar, você concorda com a <a href="/privacidade" target="_blank">política de privacidade</a>. Usamos seus dados só para entregar o pedido.</p>`;
       const pagaOnline = online() && !checkout.ship.combinar;
       const payLabel = pagaOnline ? `Pagar ${money(subtotal() + checkout.ship.preco)}` : 'Enviar pedido pelo WhatsApp';
       $('sheetFoot').innerHTML = `${summary()}

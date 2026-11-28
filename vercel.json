@@ -22,7 +22,7 @@
       ]
     },
     {
-      "source": "/(painel.html|pedido.html)",
+      "source": "/(painel.html|pedido.html|pedido)",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -35,6 +35,42 @@
     {
       "path": "/api/lembretes",
       "schedule": "0 13 * * *"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/agendar.html",
+      "destination": "/agendar",
+      "permanent": true
+    },
+    {
+      "source": "/pedido.html",
+      "destination": "/pedido",
+      "permanent": true
+    },
+    {
+      "source": "/privacidade.html",
+      "destination": "/privacidade",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/agendar",
+      "destination": "/agendar.html"
+    },
+    {
+      "source": "/pedido",
+      "destination": "/pedido.html"
+    },
+    {
+      "source": "/privacidade",
+      "destination": "/privacidade.html"
     }
   ]
 }

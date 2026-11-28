@@ -32,7 +32,7 @@
   </style>
 </head>
 <body>
-  <header><a class="logo" href="index.html" aria-label="LauSemijoias"><img src="img/marca-icone.svg" alt=""><span>SEMI JÓIAS</span></a></header>
+  <header><a class="logo" href="/" aria-label="LauSemijoias"><img src="img/marca-icone.svg" alt=""><span>SEMI JÓIAS</span></a></header>
   <main id="out" aria-live="polite"><h1>Consultando seu pedido…</h1></main>
   <script src="loja-config.js"></script>
   <script>
@@ -54,7 +54,7 @@
 
       function render(p) {
         if (!p) {
-          out.innerHTML = `<h1>Não encontramos esse pedido</h1><p class="lead">Confira o link que chegou no seu e-mail ou fale com a Lau pelo WhatsApp.</p><a class="btn" href="index.html">Voltar para a loja</a>${whats}`;
+          out.innerHTML = `<h1>Não encontramos esse pedido</h1><p class="lead">Confira o link que chegou no seu e-mail ou fale com a Lau pelo WhatsApp.</p><a class="btn" href="/">Voltar para a loja</a>${whats}`;
           return;
         }
         const [title, lead] = TEXT[p.status] || TEXT.aguardando_pagamento;
@@ -69,8 +69,8 @@
             ${p.rastreio ? `<div class="row"><span>Rastreio</span><span>${esc(p.rastreio)}</span></div>` : ''}
             <div class="row tot"><span>Total</span><span>${money(p.total)}</span></div>
           </div>
-          ${p.retirada && ['pago', 'enviado'].includes(p.status) ? `<p class="lead">Escolha o dia e o horário para buscar suas peças. A Lau manda o endereço pelo WhatsApp.</p><a class="btn" href="agendar.html?pedido=${encodeURIComponent(id)}">Agendar a retirada</a>` : ''}
-          <a class="btn${p.retirada && p.status === 'pago' ? ' ghost' : ''}" href="index.html">Voltar para a loja</a>${whats}`;
+          ${p.retirada && ['pago', 'enviado'].includes(p.status) ? `<p class="lead">Escolha o dia e o horário para buscar suas peças. A Lau manda o endereço pelo WhatsApp.</p><a class="btn" href="/agendar?pedido=${encodeURIComponent(id)}">Agendar a retirada</a>` : ''}
+          <a class="btn${p.retirada && p.status === 'pago' ? ' ghost' : ''}" href="/">Voltar para a loja</a>${whats}`;
       }
 
       async function check() {
