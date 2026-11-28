@@ -265,6 +265,21 @@
       .detail-info { padding: 24px 20px 28px; }
       .detail-info h2 { font-size: 30px; }
     }
+  
+    .hero.photo { min-height: min(92vh, 860px); display: flex; flex-direction: column; justify-content: flex-end; text-align: left; }
+    .hero.photo::before { display: none; }
+    .hero.photo .bg { position: absolute; top: 0; bottom: 0; right: 0; aspect-ratio: 1 / 1; max-width: 100%; z-index: 0; }
+    .hero.photo .bg img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+    .hero.photo .bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--velvet) 0%, rgba(5,4,3,.6) 25%, transparent 55%), linear-gradient(0deg, var(--velvet) 0%, transparent 28%); }
+    .hero.photo .wrap { position: relative; z-index: 1; width: 100%; }
+    .hero.photo .mark { margin: 0; width: clamp(200px, 22vw, 300px); }
+    .hero.photo h1, .hero.photo .lead { margin-left: 0; }
+    .hero.photo .ctas { justify-content: flex-start; }
+    .quote { display: grid; grid-template-columns: 1fr 1fr; align-items: center; border-top: 1px solid var(--rule-soft); }
+    .quote img { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; display: block; }
+    .quote div { padding: clamp(32px, 6vw, 88px); }
+    .quote p { font-family: var(--serif); font-size: clamp(26px, 3vw, 40px); line-height: 1.2; margin-bottom: 18px; }
+    @media (max-width: 900px) { .hero.photo .bg { left: 0; aspect-ratio: auto; } .hero.photo .bg::after { background: linear-gradient(0deg, var(--velvet) 8%, rgba(5,4,3,.75) 50%, rgba(5,4,3,.25) 100%); } .quote { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -287,7 +302,8 @@
   </header>
 
   <main>
-    <section class="hero" aria-labelledby="heroTitle">
+    <section class="hero photo" aria-labelledby="heroTitle">
+      <div class="bg"><img src="img/campanha-brincos.webp" alt="" fetchpriority="high"></div>
       <div class="wrap">
         <img class="mark" src="img/marca-animada.svg" alt="Marca LauSemijoias: um diamante dourado com o nome Lau">
         <h1 id="heroTitle">Joias para usar todo dia e guardar para sempre</h1>
@@ -330,6 +346,11 @@
         <div class="tabs" id="tabs" role="group" aria-label="Filtrar por tipo"></div>
         <div class="grid" id="grid" aria-live="polite"></div>
       </div>
+    </section>
+
+    <section class="quote" aria-label="Anéis">
+      <img class="" src="img/campanha-aneis.webp" srcset="img/campanha-aneis-700.webp 700w, img/campanha-aneis.webp 1200w" sizes="(max-width: 900px) 100vw, 50vw" alt="Mão com dois anéis de pedra retangular cravejados em prata" loading="lazy" width="1200" height="1200">
+      <div><p>Peças únicas, escolhidas uma a uma pela Lau.</p><a class="btn" href="#colecao">Ver a coleção</a></div>
     </section>
 
     <section class="how" id="como-comprar" aria-labelledby="comoTitulo">
