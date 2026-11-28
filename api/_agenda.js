@@ -67,4 +67,13 @@ function janelaDeAmanha(agora = new Date()) {
   return { de: new Date(amanha).toISOString(), ate: new Date(amanha + 86400000).toISOString() };
 }
 
-module.exports = { horasDoDia, inicioDe, validarInicio, montarAgenda, janelaDeAmanha, DIAS_A_FRENTE };
+// Tarefa diária dos e-mails (api/lembretes.js): só roda a partir das 10h de Brasília e uma vez por dia.
+// Devolve o início do dia em Brasília (em UTC), usado para marcar a rodada no banco.
+function rodadaDoLembrete(agora) {
+  const br = new Date(agora.getTime() - 3 * 3600e3); // horário de Brasília (UTC-3, sem horário de verão)
+  if (br.getUTCHours() < 10) return { pode: false };
+  const dia = br.toISOString().slice(0, 10);
+  return { pode: true, inicioDoDia: new Date(`${dia}T03:00:00.000Z`).toISOString() };
+}
+
+module.exports = { horasDoDia, inicioDe, validarInicio, montarAgenda, janelaDeAmanha, rodadaDoLembrete, DIAS_A_FRENTE };

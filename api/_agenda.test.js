@@ -51,3 +51,11 @@ test('janelaDeAmanha cobre o dia seguinte inteiro no horário de Brasília', () 
   // Às 22h30 de Brasília ainda é o mesmo dia lá (já é dia seguinte em UTC).
   assert.deepStrictEqual(janelaDeAmanha(new Date('2026-11-29T01:30:00Z')), { de: '2026-11-29T03:00:00.000Z', ate: '2026-11-30T03:00:00.000Z' });
 });
+
+test('rodadaDoLembrete: só a partir das 10h de Brasília, devolvendo o início do dia', () => {
+  const { rodadaDoLembrete } = require('./_agenda');
+  assert.deepStrictEqual(rodadaDoLembrete(new Date('2026-11-29T12:59:00Z')), { pode: false });
+  assert.deepStrictEqual(rodadaDoLembrete(new Date('2026-11-29T13:00:00Z')), { pode: true, inicioDoDia: '2026-11-29T03:00:00.000Z' });
+  // 23h30 em Brasília ainda é o mesmo dia (02h30 UTC do dia seguinte)
+  assert.deepStrictEqual(rodadaDoLembrete(new Date('2026-11-30T02:30:00Z')), { pode: true, inicioDoDia: '2026-11-29T03:00:00.000Z' });
+});

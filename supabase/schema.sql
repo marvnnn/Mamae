@@ -430,3 +430,5 @@ revoke truncate, references, trigger on ajustes_loja from authenticated;
 grant select, insert, update, delete on ajustes_loja to authenticated;
 grant all on ajustes_loja to service_role;
 insert into ajustes_loja (chave, valor) values ('pix_desconto', '5') on conflict (chave) do nothing;
+-- Marca da tarefa diária dos e-mails (api/lembretes.js): atualizado_em = quando rodou pela última vez.
+insert into ajustes_loja (chave, valor) values ('lembretes', '{}') on conflict (chave) do nothing;

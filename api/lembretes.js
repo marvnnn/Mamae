@@ -1,8 +1,8 @@
 // GET /api/lembretes  ←  tarefa diária da Vercel (vercel.json → crons, 13h UTC = 10h em Brasília).
 // Envia por e-mail o lembrete das visitas de amanhã e os convites para avaliar pedidos que já chegaram. Cada visita recebe um lembrete só
-// (lembrete_enviado_em), então chamar de novo não repete e-mails.
+// (lembrete_enviado_em), então chamar de novo não repete e-mails. E a tarefa só roda uma vez por dia, a partir das 10h.
 const { send, db } = require('./_lib');
-const { janelaDeAmanha } = require('./_agenda');
+const { janelaDeAmanha, rodadaDoLembrete } = require('./_agenda');
 const { montarLembrete, enviarEmail, montarConviteAvaliacao } = require('./_email');
 
 // Convite para avaliar: 1 dia depois de entregue (retirada ou entrega da Lau) ou 10 dias depois de enviado pelos Correios.
@@ -36,6 +36,14 @@ module.exports = async (req, res) => {
   if (segredo && req.headers.authorization !== `Bearer ${segredo}`) return send(res, 401, { erro: 'não autorizado' });
   if (!process.env.RESEND_API_KEY) return send(res, 200, { enviados: 0, motivo: 'sem RESEND_API_KEY' });
   try {
+    // Mesmo sem CRON_SECRET, ninguém adianta nem repete a rodada: só a partir das 10h de Brasília e uma vez por dia.
+    // A marca fica em ajustes_loja (chave 'lembretes'); o PATCH condicional garante que só uma chamada ganha a rodada.
+    const rodada = rodadaDoLembrete(new Date());
+    if (!rodada.pode) return send(res, 200, { ignorado: 'antes das 10h de Brasília' });
+    const ganhou = await db(`ajustes_loja?chave=eq.lembretes&atualizado_em=lt.${encodeURIComponent(rodada.inicioDoDia)}`, {
+      method: 'PATCH', prefer: 'return=representation', body: { valor: { ultima: new Date().toISOString() }, atualizado_em: new Date().toISOString() },
+    });
+    if (!ganhou.length) return send(res, 200, { ignorado: 'já rodou hoje' });
     const { de, ate } = janelaDeAmanha(new Date());
     const visitas = await db(`visitas?status=eq.marcada&lembrete_enviado_em=is.null&email=not.is.null&inicio=gte.${encodeURIComponent(de)}&inicio=lt.${encodeURIComponent(ate)}&select=id,nome,email,inicio,pedidos(numero)`);
     let enviados = 0;
