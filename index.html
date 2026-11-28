@@ -383,9 +383,23 @@
     .linkbtn { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; font-size: 13px; }
     /* ---------- Como medir o anel ---------- */
     .detail-info .medir { display: inline-block; color: var(--gold-l); font-size: 14px; margin: 0 0 14px; text-underline-offset: 3px; }
-    .medida { border-top: 1px solid var(--rule-soft); padding: clamp(64px, 9vh, 104px) 0; }
-    .medida h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 3.4vw, 44px); margin-bottom: 10px; }
-    .medida .sub { color: var(--muted); margin-bottom: 32px; max-width: 60ch; }
+    .top-acoes { justify-self: end; display: flex; align-items: center; gap: 18px; }
+    .guia-btn { display: inline-flex; align-items: center; gap: 7px; color: var(--gold-l); text-decoration: none; font-size: 14px; border: 1px solid var(--rule); padding: 7px 13px; border-radius: 999px; transition: border-color .2s, background .2s; }
+    .guia-btn:hover { border-color: var(--gold); background: rgba(201, 168, 76, .08); }
+    .guia-btn svg { width: 17px; height: 17px; }
+    .guia-btn .l-curto { display: none; }
+    @media (max-width: 900px) { .top-acoes { gap: 12px; } .guia-btn { padding: 6px 11px; } .guia-btn .l-long { display: none; } .guia-btn .l-curto { display: inline; } }
+    .guia { position: fixed; inset: 0; z-index: 80; background: rgba(0, 0, 0, .72); backdrop-filter: blur(4px); display: grid; place-items: center; padding: 20px; }
+    .guia[hidden] { display: none; }
+    .guia-box { position: relative; width: min(940px, 100%); max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow-y: auto; background: var(--surface, #0c0b09); border: 1px solid var(--rule); padding: clamp(24px, 4vw, 44px); scrollbar-color: var(--gold-d) transparent; animation: guiaEntra .35s cubic-bezier(.2, .7, .2, 1); }
+    @keyframes guiaEntra { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+    .guia-x { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; display: grid; place-items: center; background: none; border: 1px solid var(--rule); color: var(--ivory); cursor: pointer; }
+    .guia-x svg { width: 20px; height: 20px; }
+    .guia-x:hover { border-color: var(--gold); color: var(--gold-l); }
+    @media (max-width: 600px) { .guia { padding: 0; } .guia-box { max-height: 100dvh; height: 100dvh; border: 0; } }
+    @media (prefers-reduced-motion: reduce) { .guia-box { animation: none; } }
+    .guia-box h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 3.4vw, 44px); margin-bottom: 10px; }
+    .guia-box .sub { color: var(--muted); margin-bottom: 32px; max-width: 60ch; }
     .med-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-bottom: 36px; }
     .med-passo { border: 1px solid var(--rule-soft); padding: 24px; background: linear-gradient(180deg, rgba(201, 168, 76, .05), transparent 70%); }
     .med-passo svg { width: 64px; height: 64px; color: var(--gold); margin-bottom: 14px; }
@@ -433,10 +447,16 @@
         <a href="#duvidas">Dúvidas</a>
         <a href="#contato">Contato</a>
       </nav>
+      <div class="top-acoes">
+      <a class="guia-btn" href="#medir-anel" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="14" r="6.5"/><path d="M9.5 5.5 12 3l2.5 2.5L12 7.5z"/></svg>
+        <span class="l-long">Tamanho do anel</span><span class="l-curto">Aro</span>
+      </a>
       <button class="bag-btn" id="openBag" aria-label="Abrir sacola">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
         Sacola <span class="n" id="bagCount" data-zero>0</span>
       </button>
+      </div>
     </div>
   </header>
 
@@ -512,27 +532,6 @@
     </section>
 
 
-    <section class="medida" id="medir-anel" aria-labelledby="medTitulo">
-      <div class="wrap">
-        <h2 id="medTitulo">Como saber o tamanho do seu anel</h2>
-        <p class="sub">No Brasil, o tamanho do anel é o número do aro. Você descobre o seu em casa, em 2 minutos, com uma régua.</p>
-        <div class="med-grid">
-          <div class="med-passo">
-            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="32" cy="32" r="17"/><circle cx="32" cy="32" r="12" stroke-dasharray="3 3"/><path d="M20 32h24M20 28v8M44 28v8"/></svg>
-            <h3>Com um anel que você já usa</h3>
-            <ol><li>Escolha um anel que sirva bem no dedo em que vai usar a peça.</li><li>Coloque sobre uma régua e meça a parte de dentro, de uma borda à outra (o diâmetro), em milímetros.</li><li>Procure na tabela o aro com a medida mais próxima.</li></ol>
-          </div>
-          <div class="med-passo">
-            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M26 58V22a6 6 0 0 1 12 0v36"/><path d="M22 34c6 3 14 3 20 0M22 38c6 3 14 3 20 0" stroke-dasharray="3 3"/><path d="M8 52h48M14 52v-4M22 52v-4M30 52v-6M38 52v-4M46 52v-4"/></svg>
-            <h3>Com um barbante ou tira de papel</h3>
-            <ol><li>Dê uma volta no dedo com o barbante, sem apertar, passando pela parte mais larga (o nó do dedo).</li><li>Marque com caneta onde as pontas se encontram.</li><li>Estique na régua e meça em milímetros: essa é a volta. Procure na tabela.</li></ol>
-          </div>
-        </div>
-        <h3 style="font-family:var(--serif);font-weight:400;font-size:22px">Tabela de aros</h3>
-        <div class="aros"><div><b>Aro 10</b>15,9 mm por dentro · 50 mm de volta</div><div><b>Aro 11</b>16,2 mm por dentro · 51 mm de volta</div><div><b>Aro 12</b>16,6 mm por dentro · 52 mm de volta</div><div><b>Aro 13</b>16,9 mm por dentro · 53 mm de volta</div><div><b>Aro 14</b>17,2 mm por dentro · 54 mm de volta</div><div><b>Aro 15</b>17,5 mm por dentro · 55 mm de volta</div><div><b>Aro 16</b>17,8 mm por dentro · 56 mm de volta</div><div><b>Aro 17</b>18,1 mm por dentro · 57 mm de volta</div><div><b>Aro 18</b>18,5 mm por dentro · 58 mm de volta</div><div><b>Aro 19</b>18,8 mm por dentro · 59 mm de volta</div><div><b>Aro 20</b>19,1 mm por dentro · 60 mm de volta</div><div><b>Aro 21</b>19,4 mm por dentro · 61 mm de volta</div><div><b>Aro 22</b>19,7 mm por dentro · 62 mm de volta</div><div><b>Aro 23</b>20,1 mm por dentro · 63 mm de volta</div><div><b>Aro 24</b>20,4 mm por dentro · 64 mm de volta</div><div><b>Aro 25</b>20,7 mm por dentro · 65 mm de volta</div><div><b>Aro 26</b>21,0 mm por dentro · 66 mm de volta</div><div><b>Aro 27</b>21,3 mm por dentro · 67 mm de volta</div><div><b>Aro 28</b>21,6 mm por dentro · 68 mm de volta</div><div><b>Aro 29</b>22,0 mm por dentro · 69 mm de volta</div><div><b>Aro 30</b>22,3 mm por dentro · 70 mm de volta</div></div>
-        <p class="med-dicas">Dicas: meça no fim do dia, quando o dedo está do tamanho normal (de manhã e no frio ele fica menor). Se ficar entre dois aros, escolha o maior. Na dúvida, mande a medida para a Lau pelo WhatsApp que ela confere com você.</p>
-      </div>
-    </section>
 
     <section class="faq" id="duvidas" aria-labelledby="faqTitulo">
       <div class="wrap">
@@ -594,6 +593,29 @@
   <script src="catalogo.js" onerror="window.CATALOGO = window.CATALOGO || null"></script>
   <script src="loja.js"></script>
   <script src="efeitos.js" defer></script>
+  <div class="guia" id="medir-anel" role="dialog" aria-modal="true" aria-labelledby="medTitulo" hidden>
+    <div class="guia-box">
+        <button class="guia-x" type="button" data-fechar-guia aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        <h2 id="medTitulo">Como saber o tamanho do seu anel</h2>
+        <p class="sub">No Brasil, o tamanho do anel é o número do aro. Você descobre o seu em casa, em 2 minutos, com uma régua.</p>
+        <div class="med-grid">
+          <div class="med-passo">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="32" cy="32" r="17"/><circle cx="32" cy="32" r="12" stroke-dasharray="3 3"/><path d="M20 32h24M20 28v8M44 28v8"/></svg>
+            <h3>Com um anel que você já usa</h3>
+            <ol><li>Escolha um anel que sirva bem no dedo em que vai usar a peça.</li><li>Coloque sobre uma régua e meça a parte de dentro, de uma borda à outra (o diâmetro), em milímetros.</li><li>Procure na tabela o aro com a medida mais próxima.</li></ol>
+          </div>
+          <div class="med-passo">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M26 58V22a6 6 0 0 1 12 0v36"/><path d="M22 34c6 3 14 3 20 0M22 38c6 3 14 3 20 0" stroke-dasharray="3 3"/><path d="M8 52h48M14 52v-4M22 52v-4M30 52v-6M38 52v-4M46 52v-4"/></svg>
+            <h3>Com um barbante ou tira de papel</h3>
+            <ol><li>Dê uma volta no dedo com o barbante, sem apertar, passando pela parte mais larga (o nó do dedo).</li><li>Marque com caneta onde as pontas se encontram.</li><li>Estique na régua e meça em milímetros: essa é a volta. Procure na tabela.</li></ol>
+          </div>
+        </div>
+        <h3 style="font-family:var(--serif);font-weight:400;font-size:22px">Tabela de aros</h3>
+        <div class="aros"><div><b>Aro 10</b>15,9 mm por dentro · 50 mm de volta</div><div><b>Aro 11</b>16,2 mm por dentro · 51 mm de volta</div><div><b>Aro 12</b>16,6 mm por dentro · 52 mm de volta</div><div><b>Aro 13</b>16,9 mm por dentro · 53 mm de volta</div><div><b>Aro 14</b>17,2 mm por dentro · 54 mm de volta</div><div><b>Aro 15</b>17,5 mm por dentro · 55 mm de volta</div><div><b>Aro 16</b>17,8 mm por dentro · 56 mm de volta</div><div><b>Aro 17</b>18,1 mm por dentro · 57 mm de volta</div><div><b>Aro 18</b>18,5 mm por dentro · 58 mm de volta</div><div><b>Aro 19</b>18,8 mm por dentro · 59 mm de volta</div><div><b>Aro 20</b>19,1 mm por dentro · 60 mm de volta</div><div><b>Aro 21</b>19,4 mm por dentro · 61 mm de volta</div><div><b>Aro 22</b>19,7 mm por dentro · 62 mm de volta</div><div><b>Aro 23</b>20,1 mm por dentro · 63 mm de volta</div><div><b>Aro 24</b>20,4 mm por dentro · 64 mm de volta</div><div><b>Aro 25</b>20,7 mm por dentro · 65 mm de volta</div><div><b>Aro 26</b>21,0 mm por dentro · 66 mm de volta</div><div><b>Aro 27</b>21,3 mm por dentro · 67 mm de volta</div><div><b>Aro 28</b>21,6 mm por dentro · 68 mm de volta</div><div><b>Aro 29</b>22,0 mm por dentro · 69 mm de volta</div><div><b>Aro 30</b>22,3 mm por dentro · 70 mm de volta</div></div>
+        <p class="med-dicas">Dicas: meça no fim do dia, quando o dedo está do tamanho normal (de manhã e no frio ele fica menor). Se ficar entre dois aros, escolha o maior. Na dúvida, mande a medida para a Lau pelo WhatsApp que ela confere com você.</p>
+    </div>
+  </div>
+
   <a class="zap" id="zap" href="#contato" aria-label="Falar com a Lau no WhatsApp" hidden>
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 15l-1.4 5.1 5.24-1.37A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.1.82.83-3.03-.2-.31a8.22 8.22 0 1 1 6.95 3.85Zm4.5-6.15c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.55.12-.17.25-.64.8-.78.96-.14.17-.29.19-.53.06-.25-.12-1.04-.38-1.98-1.22a7.4 7.4 0 0 1-1.37-1.7c-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.15.17-.25.25-.42.08-.16.04-.31-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47a.9.9 0 0 0-.65.3 2.74 2.74 0 0 0-.86 2.04c0 1.2.88 2.37 1 2.53.12.17 1.73 2.64 4.2 3.7.58.26 1.04.41 1.4.52.59.19 1.12.16 1.55.1.47-.07 1.46-.6 1.66-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.47-.29Z"/></svg>
     <span class="tip">Fale com a Lau</span>
@@ -604,6 +626,30 @@
       var numero = String(CFG.whatsapp || '').replace(/\D/g, '');
       if (numero) { zap.href = 'https://wa.me/' + numero + '?text=' + encodeURIComponent('Olá, Lau! Vim pela loja online.'); zap.target = '_blank'; zap.rel = 'noopener'; }
       zap.hidden = false;
+
+      // Guia de tamanho do anel: janela que abre pelo botão do topo, pelas Dúvidas e pela ficha dos anéis.
+      var guia = document.getElementById('medir-anel'), voltarFoco = null;
+      function abrirGuia() {
+        if (!guia.hidden) return;
+        voltarFoco = document.activeElement;
+        guia.hidden = false;
+        document.body.style.overflow = 'hidden';
+        guia.querySelector('.guia-box').scrollTop = 0;
+        guia.querySelector('[data-fechar-guia]').focus();
+      }
+      function fecharGuia() {
+        if (guia.hidden) return;
+        guia.hidden = true;
+        document.body.style.overflow = '';
+        if (location.hash === '#medir-anel') history.replaceState(null, '', location.pathname + location.search);
+        if (voltarFoco && voltarFoco.focus) voltarFoco.focus();
+      }
+      document.addEventListener('click', function (e) {
+        if (e.target.closest('a[href="#medir-anel"]')) { e.preventDefault(); abrirGuia(); return; }
+        if (e.target.closest('[data-fechar-guia]') || e.target === guia) fecharGuia();
+      });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fecharGuia(); });
+      if (location.hash === '#medir-anel') abrirGuia();
       if (CFG.instagram) document.getElementById('footInsta').innerHTML = '<a class="ig" href="https://www.instagram.com/' + encodeURIComponent(CFG.instagram) + '/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>@' + CFG.instagram.replace(/[^\w.]/g, '') + '</a>';
       else document.getElementById('footInsta').remove();
       fetch((CFG.apiBase || '/api') + '/cupom').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) {
