@@ -84,6 +84,7 @@
           <div class="field"><label for="nome">Nome</label><input id="nome" autocomplete="name" value="${esc(S.nome)}"></div>
           <div class="field"><label for="whats">WhatsApp</label><input id="whats" type="tel" inputmode="tel" autocomplete="tel" placeholder="(31) 99999-9999" value="${esc(S.whatsapp)}"></div>
           ${S.erro ? `<p class="notice warn" role="alert">${esc(S.erro)}</p>` : ''}
+          <p style="color:var(--muted);font-size:14px;margin-bottom:10px">Usamos seu nome e WhatsApp só para combinar a visita. Veja a <a href="privacidade.html" target="_blank" style="color:var(--gold-l)">política de privacidade</a>.</p>
           <button class="btn" id="marcar" ${S.hora && !S.enviando ? '' : 'disabled'}>${S.enviando ? 'Marcando…' : S.hora ? `Marcar ${extenso(S.dia)}, às ${horaTxt(S.hora)}` : 'Escolha um horário'}</button>`;
         document.getElementById('nome').addEventListener('input', (e) => { S.nome = e.target.value; });
         document.getElementById('whats').addEventListener('input', (e) => { S.whatsapp = e.target.value; });
