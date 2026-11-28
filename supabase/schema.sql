@@ -279,7 +279,7 @@ grant execute on function cancelar_venda_balcao(uuid) to authenticated;
 grant usage on schema public to anon, authenticated, service_role;
 revoke truncate, references, trigger on all tables in schema public from anon, authenticated;
 grant select on admins to authenticated;
-grant select, insert, update, delete on produtos, pedidos, pedido_itens, vendas to authenticated;
+grant select, insert, update, delete on produtos, pedidos, pedido_itens, vendas, visitas, dias_bloqueados to authenticated;
 grant all on all tables in schema public to service_role;
 grant usage, select on all sequences in schema public to authenticated, service_role;
 grant execute on function is_admin() to anon, authenticated, service_role;
@@ -339,3 +339,4 @@ begin
   return 'ok';
 end $$;
 revoke execute on function marcar_visita(timestamptz, text, text, uuid) from public, anon, authenticated;
+grant execute on function marcar_visita(timestamptz, text, text, uuid) to service_role;
