@@ -927,7 +927,7 @@
         const perm = await Notification.requestPermission();
         if (perm !== 'granted') { toast('Sem permissão, as notificações não chegam. Veja como liberar em Ajustes.', true); render(); return; }
         const reg = await navigator.serviceWorker.ready;
-        const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveVapid(CFG.vapidPublica) });
+        const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveVapid((window.LOJA_CONFIG || {}).vapidPublica) });
         await db.salvarAvisos(sub, aparelho());
         AVISOS.ativo = true;
         toast('Pronto! Os avisos vão chegar neste celular.');
