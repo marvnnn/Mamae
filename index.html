@@ -289,9 +289,41 @@
     .quote div { padding: clamp(32px, 6vw, 88px); }
     .quote p { font-family: var(--serif); font-size: clamp(26px, 3vw, 40px); line-height: 1.2; margin-bottom: 18px; }
     @media (max-width: 900px) { .hero.photo .bg { left: 0; aspect-ratio: auto; } .hero.photo .bg::after { background: linear-gradient(0deg, var(--velvet) 8%, rgba(5,4,3,.75) 50%, rgba(5,4,3,.25) 100%); } .quote { grid-template-columns: 1fr; } }
+
+    /* ---------- Abertura (logo se desenhando, só na primeira visita da sessão) ---------- */
+    .intro { position: fixed; inset: 0; z-index: 1000; display: none; place-items: center; background: radial-gradient(ellipse 60% 50% at 50% 45%, #15110a 0%, var(--velvet) 70%); cursor: pointer; }
+    .com-intro .intro { display: grid; }
+    .com-intro body { overflow: hidden; }
+    .intro img { width: min(72vw, 460px); opacity: 0; animation: introEntra .5s ease .1s forwards; }
+    .intro.saindo { animation: introSai .7s ease forwards; }
+    .intro.saindo img { animation: introZoom .7s ease forwards; }
+    @keyframes introEntra { to { opacity: 1; } }
+    @keyframes introSai { to { opacity: 0; visibility: hidden; } }
+    @keyframes introZoom { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.06); } }
   </style>
+  <script>
+    try {
+      if (!sessionStorage.getItem('lauIntro') && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('com-intro');
+    } catch (e) {}
+  </script>
 </head>
 <body>
+  <div class="intro" id="intro" aria-hidden="true"><img src="img/marca-animada.svg" alt=""></div>
+  <script>
+    (function () {
+      var raiz = document.documentElement, el = document.getElementById('intro');
+      if (!raiz.classList.contains('com-intro')) { el.remove(); return; }
+      try { sessionStorage.setItem('lauIntro', '1'); } catch (e) {}
+      var feito = false;
+      function sair() {
+        if (feito) return; feito = true;
+        el.classList.add('saindo');
+        setTimeout(function () { raiz.classList.remove('com-intro'); el.remove(); }, 700);
+      }
+      el.addEventListener('click', sair);
+      setTimeout(sair, 3200);
+    })();
+  </script>
   <div class="ship-bar">Entrega em Brumadinho por R$ 5 e Correios para todo o Brasil</div>
 
   <header class="top">
