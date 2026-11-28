@@ -138,4 +138,43 @@ async function notificarCliente(pedidoId, resultado) {
   }
 }
 
-module.exports = { montarEmail, enviarEmail, notificarCliente };
+// Lembrete enviado na véspera da visita (retirada ou para ver as peças).
+function montarLembrete(v) {
+  const SP = { timeZone: 'America/Sao_Paulo' };
+  const quando = new Date(v.inicio).toLocaleDateString('pt-BR', { ...SP, weekday: 'long', day: 'numeric', month: 'numeric' });
+  const hora = new Date(v.inicio).toLocaleTimeString('pt-BR', { ...SP, hour: '2-digit', minute: '2-digit' }).replace(':00', 'h');
+  const oque = v.pedidos && v.pedidos.numero ? `retirada do pedido nº ${v.pedidos.numero}` : 'visita';
+  const nome = primeiroNome(v.nome);
+  const wa = `https://wa.me/${LOJA_WHATSAPP}?text=${encodeURIComponent(`Olá, Lau! Tenho uma ${oque} amanhã (${quando}), às ${hora}. Pode me mandar o endereço?`)}`;
+  const assunto = `Lembrete: sua ${oque} é amanhã, às ${hora} · LauSemijoias`;
+  const corpo = `Passando para lembrar da sua ${oque} com a Lau, em Brumadinho: amanhã, ${quando}, às ${hora}.`;
+  const dica = 'Ainda não tem o endereço, ou precisa mudar o horário? Fale com a Lau pelo WhatsApp.';
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(assunto)}</title></head>
+<body style="margin:0;padding:0;background:${PRETO}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PRETO}"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#141414;border:1px solid #2a2a2a;font-family:Georgia,'Times New Roman',serif">
+  <tr><td style="padding:28px 28px 8px;text-align:center;border-bottom:1px solid ${OURO}">
+    <div style="color:${OURO};font-size:26px;letter-spacing:2px">LauSemijoias</div>
+    <div style="color:#8d8577;font-size:12px;letter-spacing:3px;padding:6px 0 18px">PRATA 925 · SEMIJOIAS</div>
+  </td></tr>
+  <tr><td style="padding:28px">
+    <p style="margin:0 0 6px;color:#8d8577;font-size:12px;letter-spacing:2px">AMANHÃ</p>
+    <p style="margin:0 0 20px;color:${OURO};font-size:26px;text-transform:capitalize">${esc(quando)}, às ${esc(hora)}</p>
+    <p style="margin:0 0 12px;color:#f3efe6;font-size:16px">${nome ? `Olá, ${esc(v.nome)}!` : 'Olá!'}</p>
+    <p style="margin:0 0 20px;color:#d6cfc2;font-size:15px;line-height:1.6">${esc(corpo)}</p>
+    <p style="margin:0 0 20px;color:#d6cfc2;font-size:14px;line-height:1.6">${esc(dica)}</p>
+    <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto"><tr><td style="background:${OURO};border-radius:2px">
+      <a href="${esc(wa)}" style="display:inline-block;padding:14px 26px;color:${PRETO};font-family:Arial,sans-serif;font-size:14px;font-weight:bold;text-decoration:none">Falar com a Lau no WhatsApp</a>
+    </td></tr></table>
+  </td></tr>
+  <tr><td style="padding:18px 28px;border-top:1px solid #2a2a2a;color:#6f685d;font-size:12px;text-align:center;line-height:1.6">
+    LauSemijoias · Brumadinho (MG)<br>Responda este e-mail ou escreva para ${esc(EMAIL_RESPOSTA)}
+  </td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+  const texto = ['LauSemijoias', '', nome ? `Olá, ${v.nome}!` : 'Olá!', corpo, '', dica, `WhatsApp: ${wa}`, `E-mail: ${EMAIL_RESPOSTA}`].join('\n');
+  return { assunto, html, texto };
+}
+
+module.exports = { montarEmail, enviarEmail, notificarCliente, montarLembrete };

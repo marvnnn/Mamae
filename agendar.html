@@ -56,7 +56,7 @@
       const pedido = new URLSearchParams(location.search).get('pedido') || '';
       const FORM_KEY = 'lauSemijoiasCliente';
       const salvo = (() => { try { return JSON.parse(localStorage.getItem(FORM_KEY)) || {}; } catch { return {}; } })();
-      const S = { dias: [], dia: null, hora: null, nome: salvo.nome || '', whatsapp: salvo.whatsapp || '', enviando: false, erro: '' };
+      const S = { dias: [], dia: null, hora: null, nome: salvo.nome || '', whatsapp: salvo.whatsapp || '', email: salvo.email || '', enviando: false, erro: '' };
 
       // Datas sempre no horário de Brasília (UTC-3).
       const dataDe = (dia) => new Date(`${dia}T12:00:00-03:00`);
@@ -83,11 +83,13 @@
           <h2>Seus dados</h2>
           <div class="field"><label for="nome">Nome</label><input id="nome" autocomplete="name" value="${esc(S.nome)}"></div>
           <div class="field"><label for="whats">WhatsApp</label><input id="whats" type="tel" inputmode="tel" autocomplete="tel" placeholder="(31) 99999-9999" value="${esc(S.whatsapp)}"></div>
+          <div class="field"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" value="${esc(S.email)}"><p style="color:var(--muted);font-size:13px;margin-top:6px">Na véspera, você recebe um lembrete por e-mail.</p></div>
           ${S.erro ? `<p class="notice warn" role="alert">${esc(S.erro)}</p>` : ''}
-          <p style="color:var(--muted);font-size:14px;margin-bottom:10px">Usamos seu nome e WhatsApp só para combinar a visita. Veja a <a href="privacidade.html" target="_blank" style="color:var(--gold-l)">política de privacidade</a>.</p>
+          <p style="color:var(--muted);font-size:14px;margin-bottom:10px">Usamos seu nome, WhatsApp e e-mail só para combinar a visita e mandar o lembrete. Veja a <a href="privacidade.html" target="_blank" style="color:var(--gold-l)">política de privacidade</a>.</p>
           <button class="btn" id="marcar" ${S.hora && !S.enviando ? '' : 'disabled'}>${S.enviando ? 'Marcando…' : S.hora ? `Marcar ${extenso(S.dia)}, às ${horaTxt(S.hora)}` : 'Escolha um horário'}</button>`;
         document.getElementById('nome').addEventListener('input', (e) => { S.nome = e.target.value; });
         document.getElementById('whats').addEventListener('input', (e) => { S.whatsapp = e.target.value; });
+        document.getElementById('email').addEventListener('input', (e) => { S.email = e.target.value; });
         document.getElementById('marcar').addEventListener('click', marcar);
       }
 
@@ -99,16 +101,17 @@
         S.erro = '';
         if (S.nome.trim().length < 2) { S.erro = 'Informe seu nome.'; return render(); }
         if (digits(S.whatsapp).length < 10) { S.erro = 'Informe o WhatsApp com DDD.'; return render(); }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(S.email.trim())) { S.erro = 'Confira o e-mail: o lembrete da visita chega por ele.'; return render(); }
         S.enviando = true; render();
         try {
           const inicio = `${S.dia}T${S.hora}:00-03:00`;
-          const r = await fetch(`${CFG.apiBase}/agenda`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ inicio, nome: S.nome.trim(), whatsapp: digits(S.whatsapp), pedido }) });
+          const r = await fetch(`${CFG.apiBase}/agenda`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ inicio, nome: S.nome.trim(), whatsapp: digits(S.whatsapp), email: S.email.trim(), pedido }) });
           const d = await r.json().catch(() => ({}));
           if (!r.ok) {
             if (Array.isArray(d.dias)) { S.dias = d.dias; S.hora = null; }
             throw new Error(d.erro || 'Não foi possível marcar agora.');
           }
-          localStorage.setItem(FORM_KEY, JSON.stringify({ ...salvo, nome: S.nome.trim(), whatsapp: S.whatsapp }));
+          localStorage.setItem(FORM_KEY, JSON.stringify({ ...salvo, nome: S.nome.trim(), whatsapp: S.whatsapp, email: S.email.trim() }));
           confirmado();
         } catch (e) {
           S.enviando = false; S.erro = e.message; render();

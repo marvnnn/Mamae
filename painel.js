@@ -232,7 +232,7 @@
         const confirmando = S.cancelando === v.id;
         return `<div class="item" style="grid-template-columns:64px 1fr">
           <span class="thumb" style="font-family:var(--serif);color:var(--gold-l);font-size:16px">${esc(hora(v.inicio))}</span>
-          <span class="t"><b>${esc(v.nome)}</b><span>${esc(oQue(v).replace(/^./, c => c.toUpperCase()))} · WhatsApp ${esc(v.whatsapp)}</span>
+          <span class="t"><b>${esc(v.nome)}</b><span>${esc(oQue(v).replace(/^./, c => c.toUpperCase()))} · WhatsApp ${esc(v.whatsapp)}${v.email ? ` · ${esc(v.email)}` : ''}${v.lembrete_enviado_em ? ' · lembrete enviado por e-mail' : ''}</span>
             <span class="acts" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
               <a class="btn gold" href="${esc(whatsVisita(v, lembrete))}" target="_blank" rel="noopener">Lembrar</a>
               <a class="btn line" href="${esc(whatsVisita(v, `Olá, ${nome1}! Aqui é a Lau, da LauSemijoias, sobre a sua ${oQue(v)} ${quandoTxt(v.inicio)}.`))}" target="_blank" rel="noopener">WhatsApp</a>
@@ -242,7 +242,7 @@
     const hoje = diaSP(new Date().toISOString());
     return `<div class="head"><div><h1>Agenda</h1><p>${S.visitas.length ? `${S.visitas.length} ${S.visitas.length === 1 ? 'visita marcada' : 'visitas marcadas'}.` : 'Nenhuma visita marcada.'} Atendimento de segunda a sexta, das 9h às 17h, e sábado, das 9h às 13h.</p></div>
         <button class="btn line" data-act="atualizarAg">Atualizar</button></div>
-      ${S.visitas.length ? lista : `<div class="empty"><h3>Nenhuma visita marcada</h3><p>Quando uma cliente marcar um horário pelo site, ele aparece aqui. Toque em Lembrar na véspera para mandar o lembrete pelo WhatsApp.</p></div>`}
+      ${S.visitas.length ? lista : `<div class="empty"><h3>Nenhuma visita marcada</h3><p>Quando uma cliente marcar um horário pelo site, ele aparece aqui. Na véspera, o site manda um lembrete por e-mail para a cliente.</p></div>`}
       <section class="box" style="margin-top:24px"><h3>Bloquear um dia</h3>
         <p>Em dia bloqueado (feriado, viagem) o site não oferece horários. Visitas já marcadas nesse dia continuam: cancele uma a uma se precisar.</p>
         <div class="acts" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input class="inp" id="agDia" type="date" min="${hoje}" style="max-width:200px"><button class="btn gold" data-act="bloquearDia">Bloquear</button></div>

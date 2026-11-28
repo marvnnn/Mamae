@@ -150,3 +150,23 @@ test('retirada: sem endereço da cliente e com link para agendar', () => {
   assert.match(html, /Agendar a retirada/);
   assert.ok(texto.includes(`${SITE}/agendar.html?pedido=${ID}`));
 });
+
+const { montarLembrete } = require('./_email');
+
+test('lembrete da visita: dia, hora, nome escapado e WhatsApp da Lau', () => {
+  const v = { id: 'v1', nome: 'Ana <b>', email: 'ana@ex.com', inicio: '2026-12-05T13:00:00.000Z', pedidos: null };
+  const { assunto, html, texto } = montarLembrete(v);
+  assert.match(assunto, /amanhã/i);
+  assert.match(assunto, /10h/);
+  assert.ok(html.includes('Ana &lt;b&gt;'));
+  assert.ok(!html.includes('<b>!'));
+  assert.match(html, /sábado/);
+  assert.ok(html.includes('https://wa.me/5531999431468?text='));
+  assert.match(texto, /10h/);
+});
+
+test('lembrete de retirada cita o número do pedido', () => {
+  const v = { id: 'v2', nome: 'Bia', email: 'b@ex.com', inicio: '2026-12-05T13:00:00.000Z', pedidos: { numero: 7 } };
+  const { assunto, html } = montarLembrete(v);
+  assert.match(assunto + html, /pedido nº 7/);
+});

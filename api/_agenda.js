@@ -60,4 +60,11 @@ function montarAgenda(agora, ocupados = [], bloqueados = []) {
   return dias;
 }
 
-module.exports = { horasDoDia, inicioDe, validarInicio, montarAgenda, DIAS_A_FRENTE };
+// Intervalo [de, ate) do dia seguinte inteiro, no horário de Brasília (para os lembretes da véspera).
+function janelaDeAmanha(agora = new Date()) {
+  const hoje = diaLocal(agora);
+  const amanha = new Date(`${hoje}T00:00:00-03:00`).getTime() + 86400000;
+  return { de: new Date(amanha).toISOString(), ate: new Date(amanha + 86400000).toISOString() };
+}
+
+module.exports = { horasDoDia, inicioDe, validarInicio, montarAgenda, janelaDeAmanha, DIAS_A_FRENTE };

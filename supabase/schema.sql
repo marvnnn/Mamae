@@ -306,6 +306,8 @@ create table if not exists visitas (
   nome text not null,
   whatsapp text not null,
   pedido_id uuid references pedidos (id) on delete set null,
+  email text,
+  lembrete_enviado_em timestamptz,
   status text not null default 'marcada' check (status in ('marcada', 'cancelada')),
   criado_em timestamptz not null default now()
 );
@@ -321,7 +323,7 @@ alter table dias_bloqueados enable row level security;
 create policy "admin gerencia dias bloqueados" on dias_bloqueados for all using (is_admin()) with check (is_admin());
 
 -- Marca a visita (chamada só pelo servidor). Devolve 'ok', 'ocupado', 'ja_tem' ou 'bloqueado'.
-create or replace function marcar_visita(p_inicio timestamptz, p_nome text, p_whatsapp text, p_pedido uuid)
+create or replace function marcar_visita(p_inicio timestamptz, p_nome text, p_whatsapp text, p_email text, p_pedido uuid)
 returns text language plpgsql security definer set search_path = public as $$
 begin
   if exists (select 1 from dias_bloqueados where dia = (p_inicio at time zone 'America/Sao_Paulo')::date) then
@@ -331,12 +333,12 @@ begin
     return 'ja_tem';
   end if;
   begin
-    insert into visitas (inicio, nome, whatsapp, pedido_id)
-    values (p_inicio, p_nome, p_whatsapp, (select id from pedidos where id = p_pedido));
+    insert into visitas (inicio, nome, whatsapp, email, pedido_id)
+    values (p_inicio, p_nome, p_whatsapp, p_email, (select id from pedidos where id = p_pedido));
   exception when unique_violation then
     return 'ocupado';
   end;
   return 'ok';
 end $$;
-revoke execute on function marcar_visita(timestamptz, text, text, uuid) from public, anon, authenticated;
-grant execute on function marcar_visita(timestamptz, text, text, uuid) to service_role;
+revoke execute on function marcar_visita(timestamptz, text, text, text, uuid) from public, anon, authenticated;
+grant execute on function marcar_visita(timestamptz, text, text, text, uuid) to service_role;
