@@ -342,3 +342,19 @@ begin
 end $$;
 revoke execute on function marcar_visita(timestamptz, text, text, text, uuid) from public, anon, authenticated;
 grant execute on function marcar_visita(timestamptz, text, text, text, uuid) to service_role;
+
+-- ---------- Avisos no celular do painel (Web Push) ----------
+-- Cada aparelho em que a Lau tocou em "Ativar notificações". O servidor (api/_push.js) manda os avisos para todos.
+create table if not exists push_inscricoes (
+  endpoint text primary key,
+  p256dh text not null,
+  auth text not null,
+  aparelho text,
+  criado_em timestamptz not null default now()
+);
+alter table push_inscricoes enable row level security;
+create policy "admin gerencia notificações" on push_inscricoes for all using (is_admin()) with check (is_admin());
+revoke all on push_inscricoes from anon;
+revoke truncate, references, trigger on push_inscricoes from authenticated;
+grant select, insert, update, delete on push_inscricoes to authenticated;
+grant all on push_inscricoes to service_role;

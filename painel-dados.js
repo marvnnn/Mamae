@@ -180,6 +180,9 @@
       },
       async listarPedidos() { return []; },
       async listarVisitas() { return []; },
+      async salvarAvisos() { throw new Error('Os avisos precisam do servidor (Supabase).'); },
+      async removerAvisos() {},
+      async testarAvisos() { return { aparelhos: 0 }; },
       async listarBloqueios() { return []; },
       async exportar() {
         const [jewelry, sales, deletedCodes] = await Promise.all(['jewelry', 'sales', 'deletedCodes'].map(s => tx(s, 'readonly', t => req(t.objectStore(s).getAll()))));
@@ -325,6 +328,20 @@
       },
       async bloquearDia(dia) { await ok(sb.from('dias_bloqueados').upsert({ dia })); },
       async desbloquearDia(dia) { await ok(sb.from('dias_bloqueados').delete().eq('dia', dia)); },
+
+      // Avisos no celular (Web Push): a inscrição deste aparelho fica no banco para o servidor mandar as notificações.
+      async salvarAvisos(sub, aparelho) {
+        const j = sub.toJSON();
+        await ok(sb.from('push_inscricoes').upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, aparelho }));
+      },
+      async removerAvisos(endpoint) { await ok(sb.from('push_inscricoes').delete().eq('endpoint', endpoint)); },
+      async testarAvisos() {
+        const { data } = await sb.auth.getSession();
+        const r = await fetch(`${CFG.apiBase}/avisos-teste`, { method: 'POST', headers: { Authorization: `Bearer ${data.session && data.session.access_token}` } });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.erro || 'Não foi possível enviar o teste.');
+        return j;
+      },
 
       async exportar() {
         const [produtos, vendas, pedidos] = await Promise.all([this.listarProdutos(), this.listarVendas(), this.listarPedidos()]);

@@ -8,6 +8,7 @@
 //   CONTATO_EMAIL                                   e-mail técnico exigido pelo Melhor Envio no User-Agent
 //   SITE_URL                                        ex.: https://www.lausemijoias.com.br (sem barra no fim)
 //   RESEND_API_KEY                                  Resend (e-mail de confirmação do pedido); sem ela, o e-mail não é enviado
+//   VAPID_PRIVATE_KEY                               notificações no app do painel (ver api/_push.js)
 
 const CIDADE_LOCAL = { nome: 'Brumadinho', uf: 'MG', taxa: 5 };
 // CEP de onde as encomendas saem (rua da agência dos Correios no Centro de Brumadinho).

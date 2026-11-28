@@ -19,4 +19,7 @@ window.LOJA_CONFIG = {
   cidadeLocal: { nome: 'Brumadinho', uf: 'MG', taxa: 5 },
 
   parcelasMax: 6,
+
+  // Chave pública dos avisos no celular do painel (a privada fica só na Vercel, VAPID_PRIVATE_KEY).
+  vapidPublica: 'BFbwtYP6kIXuG5egOUG-hVw0sg_-9MfYfQhsqwWuoJVWdfJhholXR2sCGwi4ssEDRH7rJYWn85BBuCIvxnLdi_g',
 };

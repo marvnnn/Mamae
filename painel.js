@@ -178,6 +178,7 @@
     $('boot').hidden = true;
     $('app').hidden = false;
     rota();
+    conferirAvisos();
   }
 
   function rota() {
@@ -240,7 +241,7 @@
             </span></span></div>`;
       }).join('')}</div>`).join('');
     const hoje = diaSP(new Date().toISOString());
-    return `<div class="head"><div><h1>Agenda</h1><p>${S.visitas.length ? `${S.visitas.length} ${S.visitas.length === 1 ? 'visita marcada' : 'visitas marcadas'}.` : 'Nenhuma visita marcada.'} Atendimento de segunda a sexta, das 9h às 17h, e sábado, das 9h às 13h.</p></div>
+    return `${bannerAvisos()}<div class="head"><div><h1>Agenda</h1><p>${S.visitas.length ? `${S.visitas.length} ${S.visitas.length === 1 ? 'visita marcada' : 'visitas marcadas'}.` : 'Nenhuma visita marcada.'} Atendimento de segunda a sexta, das 9h às 17h, e sábado, das 9h às 13h.</p></div>
         <button class="btn line" data-act="atualizarAg">Atualizar</button></div>
       ${S.visitas.length ? lista : `<div class="empty"><h3>Nenhuma visita marcada</h3><p>Quando uma cliente marcar um horário pelo site, ele aparece aqui. Na véspera, o site manda um lembrete por e-mail para a cliente.</p></div>`}
       <section class="box" style="margin-top:24px"><h3>Bloquear um dia</h3>
@@ -539,7 +540,7 @@
         <div class="empty"><h3>Os pedidos pagos pelo site aparecem aqui</h3>
         <p>Por enquanto a loja está no modo prévia, e os pedidos chegam pelo WhatsApp. Quando o Supabase e o Mercado Pago estiverem configurados, cada compra paga aparece nesta tela para você enviar.</p></div>`;
     }
-    return `<div class="head"><div><h1>Pedidos online</h1><p>${pendentes() ? `${pendentes()} para enviar.` : 'Nenhum pedido esperando envio.'}</p></div>
+    return `${bannerAvisos()}<div class="head"><div><h1>Pedidos online</h1><p>${pendentes() ? `${pendentes()} para enviar.` : 'Nenhum pedido esperando envio.'}</p></div>
         <button class="btn line" data-act="atualizarPed">Atualizar</button></div>
       <div class="toolbar"><div class="seg" role="group" aria-label="Situação dos pedidos">${FILTROS_PED.map(([k, l, f]) => `<button data-act="fped" data-k="${k}" aria-pressed="${S.pedFiltro === k}">${l} (${S.pedidos.filter(f).length})</button>`).join('')}</div></div>
       <div id="peds"></div>`;
@@ -737,6 +738,61 @@
   }
 
   /* ================================================================== */
+  /* Avisos no celular (notificação de pedido pago e visita marcada)      */
+  /* ================================================================== */
+  const AVISOS = {
+    suportado: 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && location.protocol === 'https:',
+    ativo: false,
+    conferido: false,
+  };
+  const bloqueado = () => AVISOS.suportado && Notification.permission === 'denied';
+
+  async function inscricaoAtual() {
+    if (!AVISOS.suportado) return null;
+    const reg = await navigator.serviceWorker.ready;
+    return reg.pushManager.getSubscription();
+  }
+
+  // Ao abrir o painel: vê se este aparelho já recebe avisos e reenvia a inscrição ao servidor (ela pode ter mudado).
+  async function conferirAvisos() {
+    if (!nuvem() || !AVISOS.suportado) return;
+    try {
+      const sub = await inscricaoAtual();
+      AVISOS.ativo = Boolean(sub && Notification.permission === 'granted');
+      if (AVISOS.ativo) await db.salvarAvisos(sub, aparelho());
+    } catch (e) { console.error('avisos', e); }
+    AVISOS.conferido = true;
+    if (['ajustes', 'pedidos', 'agenda'].includes(S.pagina)) render();
+  }
+
+  const aparelho = () => (/android/i.test(navigator.userAgent) ? 'Android' : /iphone|ipad/i.test(navigator.userAgent) ? 'iPhone' : 'Computador') + ' · ' + new Date().toLocaleDateString('pt-BR');
+  const chaveVapid = (b64) => { const s = atob((b64 + '='.repeat((4 - b64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(s, c => c.charCodeAt(0)); };
+
+  function bannerAvisos() {
+    if (!nuvem() || !AVISOS.suportado || !AVISOS.conferido || AVISOS.ativo || bloqueado()) return '';
+    return `<div class="box" style="margin-bottom:16px;border-color:var(--gold-d)"><p><b>Quer saber na hora quando entrar um pedido ou visita?</b> Ative os avisos neste celular.</p>
+      <div class="acts"><button class="btn gold" data-act="ativarAvisos">Ativar notificações</button></div></div>`;
+  }
+
+  function secAvisos() {
+    const email = '<b>contatolausemi@gmail.com</b>';
+    if (!AVISOS.suportado) {
+      return APP.ios
+        ? `<p>No iPhone, os avisos só funcionam com o painel instalado na tela de início (pelo Safari) e aberto por lá. Enquanto isso, os avisos chegam por e-mail em ${email}.</p>`
+        : `<p>Este navegador não recebe notificações. Abra o painel no Chrome. Os avisos continuam chegando por e-mail em ${email}.</p>`;
+    }
+    if (bloqueado()) {
+      return `<p>As notificações estão <b>bloqueadas</b> neste aparelho. Para liberar no Android: toque e segure o ícone do Painel Lau, depois em <b>Informações do app</b> → <b>Notificações</b> → ative. No Chrome do computador: clique no cadeado ao lado do endereço → <b>Notificações</b> → Permitir. Depois volte aqui.</p>`;
+    }
+    if (AVISOS.ativo) {
+      return `<p><b>Ligados neste aparelho.</b> A cada pedido pago e a cada visita marcada chega uma notificação aqui e um e-mail em ${email}.</p>
+        <div class="acts"><button class="btn gold" data-act="testarAvisos">Enviar um teste</button><button class="btn line" data-act="desligarAvisos">Desligar neste aparelho</button></div>`;
+    }
+    return `<p>Receba uma notificação neste celular a cada pedido pago e a cada visita marcada, mesmo com o painel fechado. Os avisos também chegam por e-mail em ${email}.</p>
+      <div class="acts"><button class="btn gold" data-act="ativarAvisos">Ativar notificações</button></div>`;
+  }
+
+  /* ================================================================== */
   /* Ajustes                                                             */
   /* ================================================================== */
   function pgAjustes() {
@@ -756,6 +812,7 @@
             <div class="acts"><button class="btn gold" data-act="catalogo">Gerar catálogo da loja</button></div>`}
           <div class="acts"><a class="btn line" href="index.html" target="_blank" rel="noopener">Abrir a loja</a></div>
         </section>
+        ${nuvem() ? `<section class="box" id="avisos"><h3>Avisos no celular</h3>${secAvisos()}</section>` : ''}
         ${APP.instalado ? '' : `<section class="box"><h3>Aplicativo no celular</h3>
           ${APP.prompt ? `<p>Instale o painel como aplicativo: ele ganha um ícone na tela inicial e abre direto, sem precisar do navegador.</p>
             <div class="acts"><button class="btn gold" data-act="instalar">Instalar aplicativo</button></div>`
@@ -863,6 +920,37 @@
   addEventListener('appinstalled', () => { APP.prompt = null; APP.instalado = true; if (S.pagina === 'ajustes') render(); toast('Aplicativo instalado. Procure "Painel Lau" na tela inicial.'); });
 
   const ACOES = {
+    ativarAvisos: async (b) => {
+      if (!AVISOS.suportado) return;
+      b.disabled = true;
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') { toast('Sem permissão, as notificações não chegam. Veja como liberar em Ajustes.', true); render(); return; }
+        const reg = await navigator.serviceWorker.ready;
+        const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveVapid(CFG.vapidPublica) });
+        await db.salvarAvisos(sub, aparelho());
+        AVISOS.ativo = true;
+        toast('Pronto! Os avisos vão chegar neste celular.');
+      } catch (e) { falha(e); }
+      render();
+    },
+    desligarAvisos: async () => {
+      try {
+        const sub = await inscricaoAtual();
+        if (sub) { await db.removerAvisos(sub.endpoint); await sub.unsubscribe(); }
+        AVISOS.ativo = false;
+        toast('Avisos desligados neste aparelho. O e-mail continua chegando.');
+      } catch (e) { falha(e); }
+      render();
+    },
+    testarAvisos: async (b) => {
+      b.disabled = true;
+      try {
+        const r = await db.testarAvisos();
+        toast(r.aparelhos ? 'Teste enviado. A notificação chega em alguns segundos.' : 'Nenhum aparelho com avisos ligados.', !r.aparelhos);
+      } catch (e) { falha(e); }
+      b.disabled = false;
+    },
     // O pedido de instalação do Chrome só pode ser usado uma vez e às vezes falha em silêncio:
     // por isso avisa na hora, mostra o caminho pelo menu se der erro e sempre tira o botão depois.
     instalar: async () => {

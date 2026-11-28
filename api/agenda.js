@@ -3,6 +3,7 @@
 // Visitas à Lau para ver as peças ou retirar um pedido. Não devolve dados de outras clientes, só horários livres.
 const { send, readJson, digits, isUuid, db, rpc } = require('./_lib');
 const { validarInicio, montarAgenda } = require('./_agenda');
+const { avisarLau } = require('./_push');
 
 const limpa = (s, max) => String(s || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, max);
 
@@ -32,7 +33,12 @@ module.exports = async (req, res) => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return send(res, 400, { erro: 'Confira o e-mail: o lembrete da visita chega por ele.' });
 
     const r = await rpc('marcar_visita', { p_inicio: inicio, p_nome: nome, p_whatsapp: whatsapp, p_email: email, p_pedido: pedido });
-    if (r === 'ok') return send(res, 200, { ok: true, inicio });
+    if (r === 'ok') {
+      let pedidoNumero = null;
+      if (pedido) pedidoNumero = await db(`pedidos?id=eq.${pedido}&select=numero`).then(l => l[0] && l[0].numero).catch(() => null);
+      await avisarLau({ tipo: 'visita', inicio, nome, pedidoNumero });
+      return send(res, 200, { ok: true, inicio });
+    }
     if (r === 'ja_tem') return send(res, 409, { erro: 'Você já tem uma visita marcada. Para mudar o horário, fale com a Lau pelo WhatsApp.' });
     return send(res, 409, { erro: 'Esse horário acabou de ser marcado por outra pessoa. Escolha outro.', dias: await livres() });
   } catch (e) {
