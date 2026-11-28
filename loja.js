@@ -36,7 +36,8 @@
   let products = [];
   let bag = [];
   const view = { type: 'Todas', q: '', sort: 'recent' };
-  const checkout = { step: 'bag', cep: '', addr: null, opts: [], ship: null, loadingShip: false, shipError: '', paying: false, payError: '' };
+  const checkout = { step: 'bag', cep: '', addr: null, opts: [], ship: null, loadingShip: false, shipError: '', paying: false, payError: '', pag: 'pix', cupom: null, cupomTxt: '', cupomErro: '', cupomBusy: false };
+  let pixPct = 0; // desconto no Pix (%), definido pela Lau no painel
   let cliente = {};
   try { cliente = JSON.parse(localStorage.getItem(FORM_KEY) || '{}'); } catch { cliente = {}; }
 
@@ -93,6 +94,10 @@
       Object.assign($('heroWhats'), { href: wa, target: '_blank', rel: 'noopener' });
       $('heroWhats').textContent = 'Fale com a Lau no WhatsApp';
     }
+    try {
+      const r = await fetch(`${CFG.apiBase}/cupom`);
+      if (r.ok) pixPct = Number((await r.json()).pixDesconto) || 0;
+    } catch { pixPct = 0; }
     renderTabs();
     renderGrid();
     renderBagCount();
@@ -117,7 +122,10 @@
     return l.sort(s[view.sort]);
   }
 
-  function inst(v) { return v >= 30 ? `ou ${PARC}x de ${money(v / PARC)} no cartão` : 'no Pix ou no cartão'; }
+  function inst(v) {
+    const parc = v >= 30 ? `${PARC}x de ${money(v / PARC)} no cartão` : 'no cartão';
+    return pixPct ? `${money(Math.round(v * (100 - pixPct)) / 100)} no Pix ou ${parc}` : (v >= 30 ? `ou ${parc}` : 'no Pix ou no cartão');
+  }
 
   // Peça cadastrada nos últimos 21 dias ganha o selo "Novo".
   const isNew = (p) => p.createdAt && (Date.now() - new Date(p.createdAt).getTime()) < 21 * 864e5;
@@ -179,6 +187,7 @@
         ${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}
         <span class="price">${money(p.sellPrice)}</span>
         <span class="inst">${inst(p.sellPrice)}</span>
+        ${/anel/i.test(p.type || '') ? `<a class="medir" href="#medir-anel" data-medir>Não sabe o seu aro? Veja como medir em casa</a>` : ''}
         <button class="btn ${has ? 'ghost' : ''}" data-add="${esc(p.id)}">${has ? 'Tirar da sacola' : 'Pôr na sacola'}</button>
         <ul>
           <li>Peça única: depois de vendida, sai da vitrine.</li>
@@ -214,6 +223,7 @@
     else { bag.push(id); toast(`${p.name} está na sacola`); }
     saveBag();
     checkout.opts = []; checkout.ship = null; // o frete depende dos itens
+    checkout.cupom = null; // o cupom também (mínimo e porcentagem): a cliente aplica de novo
     renderGrid();
     renderBagCount();
     if ($('detail').classList.contains('open')) openDetail(id);
@@ -254,12 +264,25 @@
     [...$('steps').children].forEach((s, i) => { if (i <= idx) s.setAttribute('data-on', ''); else s.removeAttribute('data-on'); });
   }
 
+  // Mesma conta do servidor (api/_descontos.js): cupom primeiro, Pix sobre o resto, frete sem desconto, peças nunca abaixo de R$ 1.
+  const r2 = (n) => Math.round(n * 100) / 100;
+  function totais() {
+    const sub = subtotal(), frete = checkout.ship ? checkout.ship.preco : 0;
+    const comDesconto = checkout.step === 'data' && pagaOnline();
+    const cup = comDesconto && checkout.cupom ? r2(Math.min(checkout.cupom.desconto, Math.max(sub - 1, 0))) : 0;
+    const pix = comDesconto && checkout.pag === 'pix' ? r2(Math.min((sub - cup) * pixPct / 100, Math.max(sub - cup - 1, 0))) : 0;
+    return { sub, frete, cup, pix, total: r2(sub - cup - pix + frete) };
+  }
+  const pagaOnline = () => online() && checkout.ship && !checkout.ship.combinar;
+
   function summary() {
-    const ship = checkout.ship;
+    const ship = checkout.ship, t = totais();
     return `<div class="sum">
-      <div class="muted"><span>Peças</span><span>${money(subtotal())}</span></div>
+      <div class="muted"><span>Peças</span><span>${money(t.sub)}</span></div>
+      ${t.cup ? `<div class="desc"><span>Cupom ${esc(checkout.cupom.codigo)}</span><span>− ${money(t.cup)}</span></div>` : ''}
+      ${t.pix ? `<div class="desc"><span>Desconto no Pix (${pixPct}%)</span><span>− ${money(t.pix)}</span></div>` : ''}
       ${ship ? `<div class="muted"><span>${esc(ship.nome)}</span><span>${shipPrice(ship)}</span></div>` : ''}
-      <div class="tot"><span>Total</span><span>${money(subtotal() + (ship ? ship.preco : 0))}</span></div>
+      <div class="tot"><span>Total</span><span>${money(t.total)}</span></div>
     </div>`;
   }
 
@@ -334,19 +357,35 @@
           <p class="hint">A Lau usa esse número para combinar a entrega.</p></div>
         <div class="field"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" value="${esc(cliente.email || '')}">
           <p class="hint">Para o comprovante e o código de rastreio.</p></div>
+        ${pagaOnline() ? `<fieldset class="pagto"><legend>Forma de pagamento</legend>
+          <label class="opt-pag"><input type="radio" name="pag" value="pix" ${checkout.pag === 'pix' ? 'checked' : ''}><span><b>Pix${pixPct ? ` · ${pixPct}% de desconto` : ''}</b><small>Aprovação na hora</small></span></label>
+          <label class="opt-pag"><input type="radio" name="pag" value="cartao" ${checkout.pag === 'cartao' ? 'checked' : ''}><span><b>Cartão de crédito</b><small>Em até ${PARC}x sem juros</small></span></label>
+        </fieldset>
+        <div class="field cupom"><label for="cupomIn">Cupom de desconto</label>
+          ${checkout.cupom
+            ? `<p class="cupom-ok"><span>✓ <b>${esc(checkout.cupom.codigo)}</b>: ${esc(checkout.cupom.descricao)}</span><button type="button" class="linkbtn" id="cupomTirar">Tirar</button></p>`
+            : `<div class="cupom-row"><input id="cupomIn" autocomplete="off" autocapitalize="characters" placeholder="Ex.: LAU10" value="${esc(checkout.cupomTxt)}" maxlength="20"><button type="button" class="btn ghost" id="cupomBtn" ${checkout.cupomBusy ? 'disabled' : ''}>${checkout.cupomBusy ? '…' : 'Aplicar'}</button></div>`}
+          ${checkout.cupomErro ? `<p class="err">${esc(checkout.cupomErro)}</p>` : ''}</div>` : ''}
         ${checkout.payError ? `<p class="notice warn" role="alert">${checkout.payError}</p>` : ''}
         <p class="hint">Ao continuar, você concorda com a <a href="/privacidade" target="_blank">política de privacidade</a>. Usamos seus dados só para entregar o pedido.</p>`;
-      const pagaOnline = online() && !checkout.ship.combinar;
-      const payLabel = pagaOnline ? `Pagar ${money(subtotal() + checkout.ship.preco)}` : 'Enviar pedido pelo WhatsApp';
+      const online_ = pagaOnline();
+      const payLabel = online_ ? `Pagar ${money(totais().total)}${checkout.pag === 'pix' ? ' no Pix' : ''}` : 'Enviar pedido pelo WhatsApp';
       $('sheetFoot').innerHTML = `${summary()}
         <div class="row2"><button class="btn ghost" data-step="ship">Voltar</button><button class="btn" id="payBtn" ${checkout.paying ? 'disabled' : ''}>${checkout.paying ? 'Abrindo pagamento…' : payLabel}</button></div>
-        <p class="fine">${pagaOnline ? `${ICON_LOCK}Pix ou cartão em até ${PARC}x, no ambiente seguro do Mercado Pago` : 'A Lau confirma o frete e o pagamento com você pelo WhatsApp'}</p>`;
+        <p class="fine">${online_ ? `${ICON_LOCK}Pagamento no ambiente seguro do Mercado Pago` : 'A Lau confirma o frete e o pagamento com você pelo WhatsApp'}</p>`;
       ['nome', 'whats', 'email'].forEach(k => $(k).addEventListener('input', (e) => {
         cliente[k === 'whats' ? 'whatsapp' : k] = e.target.value;
         localStorage.setItem(FORM_KEY, JSON.stringify(cliente));
         e.target.removeAttribute('aria-invalid');
       }));
       $('payBtn').addEventListener('click', pay);
+      document.querySelectorAll('input[name="pag"]').forEach(r => r.addEventListener('change', () => { checkout.pag = r.value; renderSheet(); }));
+      if ($('cupomIn')) {
+        $('cupomIn').addEventListener('input', (e) => { checkout.cupomTxt = e.target.value; });
+        $('cupomIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); aplicarCupom(); } });
+        $('cupomBtn').addEventListener('click', aplicarCupom);
+      }
+      if ($('cupomTirar')) $('cupomTirar').addEventListener('click', () => { checkout.cupom = null; checkout.cupomTxt = ''; renderSheet(); });
     }
   }
 
@@ -394,6 +433,21 @@
   const RETIRADA = { id: 'retirada', nome: `Retirar com a Lau em ${LOCAL.nome}`, prazo: 'Agende o dia e o horário depois do pagamento', preco: 0 };
   const retirando = () => !!(checkout.ship && checkout.ship.id === RETIRADA.id);
 
+  // ---------- Cupom ----------
+  async function aplicarCupom() {
+    const codigo = String(checkout.cupomTxt || '').trim();
+    if (!codigo) { checkout.cupomErro = 'Digite o código do cupom.'; renderSheet(); return; }
+    checkout.cupomBusy = true; checkout.cupomErro = ''; renderSheet();
+    try {
+      const r = await fetch(`${CFG.apiBase}/cupom`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codigo, itens: bag }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.erro || 'Não foi possível conferir o cupom agora.');
+      checkout.cupom = d;
+      toast(`Cupom ${d.codigo} aplicado`);
+    } catch (e) { checkout.cupomErro = e.message; }
+    checkout.cupomBusy = false; renderSheet();
+  }
+
   // ---------- Pagamento ----------
   function validate() {
     const bad = [];
@@ -421,6 +475,8 @@
       itens: bag.slice(),
       cliente: { nome: cliente.nome.trim(), whatsapp: digits(cliente.whatsapp), email: cliente.email.trim() },
       entrega: { servico: checkout.ship.id, cep: checkout.cep, ...checkout.addr },
+      pagamento: checkout.pag,
+      cupom: checkout.cupom ? checkout.cupom.codigo : '',
     };
   }
 
@@ -463,6 +519,7 @@
         toast(`${gone.join(', ') || 'Uma peça'} acabou de ser vendida e saiu da sacola.`);
         return;
       }
+      if (d.cupomInvalido) { checkout.paying = false; checkout.cupom = null; checkout.cupomErro = d.erro; renderSheet(); return; }
       if (!r.ok || !d.pagamentoUrl) throw new Error(d.erro || 'Não foi possível abrir o pagamento.');
       localStorage.setItem('lauSemijoiasUltimoPedido', d.pedidoId);
       location.href = d.pagamentoUrl;
@@ -499,6 +556,7 @@
   }
 
   document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-medir]')) { closeAll(); return; } // fecha a ficha e segue para o guia de medida
     const t = e.target.closest('[data-type],[data-add],[data-open],[data-close],[data-step],[data-thumb],input[name="ship"]');
     if (!t) return;
     if (t.dataset.type) { view.type = t.dataset.type; renderTabs(); renderGrid(); }

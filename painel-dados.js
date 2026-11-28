@@ -186,6 +186,12 @@
       async listarBloqueios() { return []; },
       async listarAvaliacoes() { return []; },
       async aprovarAvaliacao() {},
+      async listarCupons() { return []; },
+      async lerPixDesconto() { return 0; },
+      async salvarPixDesconto() { throw new Error('Cupons e Pix precisam do servidor (Supabase).'); },
+      async criarCupom() { throw new Error('Cupons e Pix precisam do servidor (Supabase).'); },
+      async ligarCupom() {},
+      async apagarCupom() {},
       async exportar() {
         const [jewelry, sales, deletedCodes] = await Promise.all(['jewelry', 'sales', 'deletedCodes'].map(s => tx(s, 'readonly', t => req(t.objectStore(s).getAll()))));
         return { jewelry, sales, deletedCodes };
@@ -330,6 +336,12 @@
       },
       async listarAvaliacoes() { return ok(sb.from('avaliacoes').select('*, pedidos(numero)').order('criado_em', { ascending: false }).limit(60)); },
       async aprovarAvaliacao(id, aprovada) { await ok(sb.from('avaliacoes').update({ aprovada }).eq('id', id)); },
+      async listarCupons() { return ok(sb.from('cupons').select('*').order('criado_em', { ascending: false })); },
+      async criarCupom(c) { await ok(sb.from('cupons').insert(c)); },
+      async ligarCupom(codigo, ativo) { await ok(sb.from('cupons').update({ ativo }).eq('codigo', codigo)); },
+      async apagarCupom(codigo) { await ok(sb.from('cupons').delete().eq('codigo', codigo)); },
+      async lerPixDesconto() { const r = await ok(sb.from('ajustes_loja').select('valor').eq('chave', 'pix_desconto')); return Number(r[0] && r[0].valor) || 0; },
+      async salvarPixDesconto(n) { await ok(sb.from('ajustes_loja').upsert({ chave: 'pix_desconto', valor: n, atualizado_em: new Date().toISOString() })); },
       async bloquearDia(dia) { await ok(sb.from('dias_bloqueados').upsert({ dia })); },
       async desbloquearDia(dia) { await ok(sb.from('dias_bloqueados').delete().eq('dia', dia)); },
 

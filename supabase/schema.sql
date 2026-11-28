@@ -162,11 +162,12 @@ begin
   update produtos set status = 'vendido', reservado_ate = null, atualizado_em = now()
   where id in (select produto_id from pedido_itens where pedido_id = p_pedido);
   update pedidos set status = 'pago', mp_payment_id = p_payment, mp_status = p_status, pago_em = now() where id = p_pedido;
-  insert into vendas (origem, pedido_id, cliente, itens, subtotal, total, pagamento)
+  insert into vendas (origem, pedido_id, cliente, itens, subtotal, desconto, total, pagamento)
   select 'online', ped.id, ped.cliente_nome,
     (select jsonb_agg(jsonb_build_object('produto_id', p.id, 'codigo', p.codigo, 'nome', p.nome, 'tipo', p.tipo, 'preco', i.preco, 'custo', p.custo))
        from pedido_itens i join produtos p on p.id = i.produto_id where i.pedido_id = ped.id),
-    ped.subtotal, ped.total, 'Mercado Pago';
+    ped.subtotal, coalesce(ped.desconto, 0), ped.total,
+    case ped.pagamento when 'pix' then 'Pix (Mercado Pago)' when 'cartao' then 'Cartão (Mercado Pago)' else 'Mercado Pago' end;
   return 'ok';
 end $$;
 
@@ -389,3 +390,43 @@ revoke all on avaliacoes from anon;
 revoke truncate, references, trigger on avaliacoes from authenticated;
 grant select, insert, update, delete on avaliacoes to authenticated;
 grant all on avaliacoes to service_role;
+
+-- ---------- Cupons e desconto no Pix ----------
+-- desconto = cupom + Pix, só sobre as peças (o frete não tem desconto). total = subtotal - desconto + frete.
+alter table pedidos add column if not exists desconto numeric(10, 2) not null default 0;
+alter table pedidos add column if not exists cupom text;
+alter table pedidos add column if not exists pagamento text check (pagamento in ('pix', 'cartao'));
+
+-- Cupons criados pela Lau no painel. tipo 'pct' = porcentagem, 'valor' = reais. Conferidos sempre no servidor (api/cupom.js e api/checkout.js).
+create table if not exists cupons (
+  codigo text primary key check (codigo = upper(codigo) and codigo ~ '^[A-Z0-9]{3,20}$'),
+  tipo text not null check (tipo in ('pct', 'valor')),
+  valor numeric(10, 2) not null check (valor > 0 and (tipo = 'valor' or valor <= 90)),
+  minimo numeric(10, 2) not null default 0,
+  valido_ate date,
+  limite_usos int check (limite_usos is null or limite_usos > 0),
+  ativo boolean not null default true,
+  criado_em timestamptz not null default now()
+);
+alter table cupons enable row level security;
+create policy "admin gerencia cupons" on cupons for all using (is_admin()) with check (is_admin());
+revoke all on cupons from anon;
+revoke truncate, references, trigger on cupons from authenticated;
+grant select, insert, update, delete on cupons to authenticated;
+grant all on cupons to service_role;
+
+-- Ajustes da loja que o site lê (hoje: pix_desconto, em %). A loja lê sem login; só a Lau altera.
+create table if not exists ajustes_loja (
+  chave text primary key,
+  valor jsonb not null,
+  atualizado_em timestamptz not null default now()
+);
+alter table ajustes_loja enable row level security;
+create policy "todos leem ajustes da loja" on ajustes_loja for select using (true);
+create policy "admin altera ajustes da loja" on ajustes_loja for all using (is_admin()) with check (is_admin());
+revoke all on ajustes_loja from anon;
+grant select on ajustes_loja to anon;
+revoke truncate, references, trigger on ajustes_loja from authenticated;
+grant select, insert, update, delete on ajustes_loja to authenticated;
+grant all on ajustes_loja to service_role;
+insert into ajustes_loja (chave, valor) values ('pix_desconto', '5') on conflict (chave) do nothing;

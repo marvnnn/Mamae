@@ -14,6 +14,7 @@ window.LOJA_CONFIG = {
 
   // WhatsApp da loja com DDI + DDD, só números (ex.: 5531999999999). Usado no rodapé e como plano B de finalização.
   whatsapp: '5531999431468',
+  instagram: 'lausemijoias_', // sem o @; aparece no rodapé da loja
 
   // Entrega local
   cidadeLocal: { nome: 'Brumadinho', uf: 'MG', taxa: 5 },

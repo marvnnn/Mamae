@@ -65,6 +65,7 @@
           <p class="lead">${lead}</p>
           <div class="box">
             ${p.itens.map(i => `<div class="row"><span>${esc(i.nome)} · ${esc(i.codigo)}</span><span>${money(i.preco)}</span></div>`).join('')}
+            ${p.desconto > 0 ? `<div class="row"><span>Desconto${p.cupom ? ` (cupom ${esc(p.cupom)})` : ''}${p.pagamento === 'pix' ? (p.cupom ? ' e Pix' : ' no Pix') : ''}</span><span>− ${money(p.desconto)}</span></div>` : ''}
             <div class="row"><span>${esc(p.entrega)}</span><span>${money(p.frete)}</span></div>
             ${p.rastreio ? `<div class="row"><span>Rastreio</span><span>${esc(p.rastreio)}</span></div>` : ''}
             <div class="row tot"><span>Total</span><span>${money(p.total)}</span></div>

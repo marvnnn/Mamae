@@ -183,3 +183,11 @@ test('convite para avaliar: nome escapado, número do pedido e link de avaliaç�
   assert.ok(texto.includes('/avaliar?pedido='));
   assert.match(html, /Anel A01/);
 });
+
+test('e-mail do pedido mostra o desconto com o cupom quando houver', () => {
+  const p = { ...pedidoBase(), desconto: 29, cupom: 'LAU10' };
+  const { html, texto } = montarEmail(p, 'ok', SITE);
+  assert.match(html, /Desconto \(cupom LAU10\)/);
+  assert.match(texto, /Desconto \(cupom LAU10\): -R\$\s?29,00/);
+  assert.ok(!montarEmail(pedidoBase(), 'ok', SITE).html.includes('Desconto'));
+});

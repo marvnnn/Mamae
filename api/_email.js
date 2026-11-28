@@ -66,7 +66,7 @@ function montarEmail(pedido, tipo, siteUrl) {
     <p style="margin:0 0 24px;color:#d6cfc2;font-size:15px;line-height:1.6">${esc(intro)}</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${itens.map(linhaItem).join('')}</table>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px">
-      ${linhaValor('Subtotal', pedido.subtotal)}${linhaValor('Frete', pedido.frete)}${linhaValor('Total', pedido.total, true)}
+      ${linhaValor('Subtotal', pedido.subtotal)}${Number(pedido.desconto) > 0 ? linhaValor(`Desconto${pedido.cupom ? ` (cupom ${pedido.cupom})` : ''}`, -Number(pedido.desconto)) : ''}${linhaValor('Frete', pedido.frete)}${linhaValor('Total', pedido.total, true)}
     </table>
     <p style="margin:24px 0 4px;color:#8d8577;font-size:12px;letter-spacing:2px">ENTREGA</p>
     <p style="margin:0;color:#d6cfc2;font-size:14px;line-height:1.6">${[entrega.nome, entrega.prazo, ...end].filter(Boolean).map(esc).join('<br>')}</p>
@@ -97,6 +97,7 @@ function montarEmail(pedido, tipo, siteUrl) {
     ...itens.map(i => `- ${i.nome} (cód. ${i.codigo}): ${brl(i.preco)}`),
     '',
     `Subtotal: ${brl(pedido.subtotal)}`,
+    ...(Number(pedido.desconto) > 0 ? [`Desconto${pedido.cupom ? ` (cupom ${pedido.cupom})` : ''}: -${brl(Number(pedido.desconto))}`] : []),
     `Frete: ${brl(pedido.frete)}`,
     `Total: ${brl(pedido.total)}`,
     '',
@@ -128,7 +129,7 @@ async function notificarCliente(pedidoId, resultado) {
   if (resultado !== 'ok' && resultado !== 'conflito') return;
   if (!process.env.RESEND_API_KEY || !isUuid(pedidoId)) return;
   try {
-    const rows = await db(`pedidos?id=eq.${pedidoId}&select=id,numero,cliente_nome,cliente_email,subtotal,frete,total,entrega,pedido_itens(codigo,nome,preco)`);
+    const rows = await db(`pedidos?id=eq.${pedidoId}&select=id,numero,cliente_nome,cliente_email,subtotal,frete,total,desconto,cupom,entrega,pedido_itens(codigo,nome,preco)`);
     const pedido = rows && rows[0];
     if (!pedido || !pedido.cliente_email) return;
     const email = montarEmail(pedido, resultado, process.env.SITE_URL);

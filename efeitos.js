@@ -30,6 +30,8 @@
   grupo('.how h2', 0);
   grupo('.how li', 140);
   grupo('.quote img, .quote > div', 160);
+  grupo('.medida h2, .medida .sub', 0);
+  grupo('.med-passo', 120);
   grupo('.faq h2, .faq .sub', 0);
   grupo('.faq details', 70);
   grupo('.foot-grid > *', 90);

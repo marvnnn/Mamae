@@ -23,6 +23,7 @@
     pedidos: ic('<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>'),
     agenda: ic('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
     resumo: ic('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+    cupons: ic('<path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="m9 15 6-6"/><circle cx="9.5" cy="9.5" r=".5"/><circle cx="14.5" cy="14.5" r=".5"/>'),
     ajustes: ic('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
     mais: ic('<path d="M12 5v14M5 12h14"/>'),
     busca: ic('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
@@ -53,6 +54,7 @@
     { id: 'pedidos', label: 'Pedidos' },
     { id: 'agenda', label: 'Agenda' },
     { id: 'resumo', label: 'Resumo' },
+    { id: 'cupons', label: 'Cupons' },
     { id: 'ajustes', label: 'Ajustes' },
   ];
   const ST_PECA = { disponivel: 'À venda', reservado: 'Reservada', vendido: 'Vendida' };
@@ -60,7 +62,7 @@
 
   let db = null;
   const S = {
-    sessao: null, produtos: [], vendas: [], pedidos: [], visitas: [], bloqueios: [], avaliacoes: [], pagina: 'pecas', cancelando: null,
+    sessao: null, produtos: [], vendas: [], pedidos: [], visitas: [], bloqueios: [], avaliacoes: [], cupons: [], pixDesconto: 0, pagina: 'pecas', cancelando: null,
     filtro: { q: '', tipo: '', st: 'disponivel' },
     venda: { ids: [], desconto: '', descTipo: 'R$', cliente: '', pagamento: 'Pix', parcelas: 1, q: '' },
     pedFiltro: 'enviar',
@@ -165,8 +167,8 @@
   }
 
   async function carregar(partes) {
-    const p = partes || ['produtos', 'vendas', 'pedidos', 'visitas', 'bloqueios', 'avaliacoes'];
-    const fn = { produtos: () => db.listarProdutos(), vendas: () => db.listarVendas(), pedidos: () => db.listarPedidos(), visitas: () => db.listarVisitas(), bloqueios: () => db.listarBloqueios(), avaliacoes: () => db.listarAvaliacoes() };
+    const p = partes || ['produtos', 'vendas', 'pedidos', 'visitas', 'bloqueios', 'avaliacoes', 'cupons', 'pixDesconto'];
+    const fn = { produtos: () => db.listarProdutos(), vendas: () => db.listarVendas(), pedidos: () => db.listarPedidos(), visitas: () => db.listarVisitas(), bloqueios: () => db.listarBloqueios(), avaliacoes: () => db.listarAvaliacoes(), cupons: () => db.listarCupons(), pixDesconto: () => db.lerPixDesconto() };
     const res = await Promise.allSettled(p.map(k => fn[k]()));
     res.forEach((r, i) => { if (r.status === 'fulfilled') S[p[i]] = r.value; else falha(r.reason); });
   }
@@ -192,7 +194,7 @@
   function render() {
     renderNav();
     const v = $('view');
-    v.innerHTML = ({ pecas: pgPecas, vender: pgVender, pedidos: pgPedidos, agenda: pgAgenda, resumo: pgResumo, ajustes: pgAjustes })[S.pagina]();
+    v.innerHTML = ({ pecas: pgPecas, vender: pgVender, pedidos: pgPedidos, agenda: pgAgenda, resumo: pgResumo, cupons: pgCupons, ajustes: pgAjustes })[S.pagina]();
     if (S.pagina === 'pecas') renderLista();
     if (S.pagina === 'vender') { renderResultados(); renderTicket(); }
     if (S.pagina === 'pedidos') renderPedidos();
@@ -599,7 +601,7 @@
       <p><span class="st ${p.status}">${ST_PED[p.status]}</span>${p.pago_em ? `<span class="note"> · pago em ${data(p.pago_em)} às ${hora(p.pago_em)}</span>` : ''}</p>
       <div class="box"><h3>Peças</h3>
         ${p.itens.map(i => { const prod = porId(i.produto_id); return `<div class="tline" style="grid-template-columns:52px 1fr auto">${prod ? thumb(prod) : '<span class="thumb"></span>'}<span><span class="code">${esc(i.codigo)}</span>${esc(i.nome)}</span><span>${money(i.preco)}</span></div>`; }).join('')}
-        <div class="sum"><div><span>Peças</span><span>${money(p.subtotal)}</span></div><div><span>Entrega</span><span>${money(p.frete)}</span></div><div class="tot"><span>Total</span><span>${money(p.total)}</span></div></div>
+        <div class="sum"><div><span>Peças</span><span>${money(p.subtotal)}</span></div>${Number(p.desconto) > 0 ? `<div><span>Desconto${p.cupom ? ` · cupom ${esc(p.cupom)}` : ''}${p.pagamento === 'pix' ? ' · Pix' : ''}</span><span>− ${money(Number(p.desconto))}</span></div>` : ''}<div><span>Entrega</span><span>${money(p.frete)}</span></div><div class="tot"><span>Total</span><span>${money(p.total)}</span></div></div>
       </div>
       <div class="box"><h3>Entrega</h3>
         <div class="kv"><span>${esc(e.nome || (local ? 'Entrega da Lau' : 'Correios'))}${e.prazo ? `, ${esc(e.prazo)}` : ''}</span>
@@ -812,6 +814,48 @@
   /* ================================================================== */
   /* Ajustes                                                             */
   /* ================================================================== */
+  // ---------- Cupons e desconto no Pix ----------
+  function pgCupons() {
+    const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+    const pagos = ['pago', 'enviado', 'entregue', 'problema'];
+    const usos = (c) => S.pedidos.filter(p => p.cupom === c.codigo && pagos.includes(p.status)).length;
+    const regra = (c) => [
+      c.tipo === 'pct' ? `${String(c.valor).replace('.', ',')}% de desconto` : `${money(c.valor)} de desconto`,
+      Number(c.minimo) > 0 ? `em compras a partir de ${money(Number(c.minimo))}` : '',
+      c.valido_ate ? `até ${new Date(`${c.valido_ate}T12:00:00-03:00`).toLocaleDateString('pt-BR', SP)}` : '',
+      c.limite_usos ? `limite de ${c.limite_usos} ${c.limite_usos === 1 ? 'uso' : 'usos'}` : '',
+    ].filter(Boolean).join(' · ');
+    const situacao = (c) => !c.ativo ? 'Desligado' : (c.valido_ate && hoje > c.valido_ate) ? 'Venceu' : (c.limite_usos && usos(c) >= c.limite_usos) ? 'Esgotado' : 'Valendo';
+    return `<div class="head"><div><h1>Cupons</h1><p>Crie códigos de desconto para divulgar no Instagram e no WhatsApp. O desconto vale só para as peças (o frete não muda) e só nas compras pelo site.</p></div></div>
+      <div class="settings">
+        <section class="box"><h3>Desconto no Pix</h3>
+          <p>Quem escolhe Pix no site ganha este desconto nas peças. Ele soma com o cupom. Coloque 0 para não dar desconto.</p>
+          <div class="acts" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input class="inp" id="pixPct" inputmode="decimal" value="${esc(String(S.pixDesconto).replace('.', ','))}" style="max-width:100px"><span>%</span><button class="btn gold" data-act="salvarPix">Salvar</button></div>
+        </section>
+        <section class="box"><h3>Novo cupom</h3>
+          <label class="field"><span>Código (o que a cliente digita)</span><input class="inp" id="cCod" maxlength="20" placeholder="Ex.: LAU10" style="text-transform:uppercase" autocomplete="off"><small>Só letras e números, de 3 a 20.</small></label>
+          <div class="field"><span>Desconto</span><div style="display:flex;gap:10px;flex-wrap:wrap">
+            <div class="seg" role="group" aria-label="Tipo de desconto"><button type="button" data-act="cTipo" data-k="pct" aria-pressed="${S.cTipo !== 'valor'}">%</button><button type="button" data-act="cTipo" data-k="valor" aria-pressed="${S.cTipo === 'valor'}">R$</button></div>
+            <input class="inp" id="cVal" inputmode="decimal" placeholder="${S.cTipo === 'valor' ? 'Ex.: 20' : 'Ex.: 10'}" style="max-width:140px"></div></div>
+          <label class="field"><span>Compra mínima em peças (opcional)</span><input class="inp" id="cMin" inputmode="decimal" placeholder="R$" style="max-width:160px"></label>
+          <label class="field"><span>Vale até (opcional)</span><input class="inp" id="cAte" type="date" min="${hoje}" style="max-width:200px"></label>
+          <label class="field"><span>Quantas vezes pode ser usado (opcional)</span><input class="inp" id="cLim" inputmode="numeric" placeholder="Sem limite" style="max-width:160px"></label>
+          <div class="acts"><button class="btn gold" data-act="criarCupom">Criar cupom</button></div>
+        </section>
+      </div>
+      <h2 class="section-t">Seus cupons</h2>
+      ${S.cupons.length ? `<div class="list">${S.cupons.map(c => {
+        const st = situacao(c), n = usos(c);
+        return `<div class="item" style="cursor:default;align-items:center">
+          <span class="t"><b><span class="code">${esc(c.codigo)}</span>${esc(regra(c))}</b><span>${st} · usado ${n} ${n === 1 ? 'vez' : 'vezes'}</span></span>
+          <span class="r" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+            <button class="btn ${c.ativo ? 'quiet' : 'line'}" data-act="cupomLiga" data-k="${esc(c.codigo)}" data-on="${c.ativo ? 0 : 1}">${c.ativo ? 'Desligar' : 'Ligar'}</button>
+            ${n ? '' : `<button class="btn quiet" data-act="cupomApaga" data-k="${esc(c.codigo)}" aria-label="Apagar cupom ${esc(c.codigo)}">${S.apagandoCupom === c.codigo ? 'Confirmar' : I.lixo}</button>`}
+          </span></div>`;
+      }).join('')}</div>`
+      : `<div class="empty"><h3>Nenhum cupom ainda</h3><p>Crie o primeiro acima, por exemplo LAU10 com 10% de desconto, e divulgue nos stories.</p></div>`}`;
+  }
+
   function pgAjustes() {
     const wa = localStorage.getItem('lojaWhatsapp') || '';
     return `<div class="head"><div><h1>Ajustes</h1></div></div>
@@ -1020,6 +1064,39 @@
       if (S.cancelando !== id) { S.cancelando = id; render(); return; }
       b.disabled = true;
       try { await db.cancelarVisita(id); S.cancelando = null; await carregar(['visitas']); render(); toast('Visita cancelada. O horário voltou a ficar livre.'); } catch (e) { falha(e); b.disabled = false; }
+    },
+    cTipo: (b) => { S.cTipo = b.dataset.k; render(); },
+    salvarPix: async (b) => {
+      const n = Number(String($('pixPct').value).replace(',', '.'));
+      if (!Number.isFinite(n) || n < 0 || n > 30) { toast('Use um número de 0 a 30.', true); return; }
+      b.disabled = true;
+      try { await db.salvarPixDesconto(n); await carregar(['pixDesconto']); render(); toast(n ? `Desconto no Pix: ${String(n).replace('.', ',')}%.` : 'Sem desconto no Pix.'); } catch (e) { falha(e); b.disabled = false; }
+    },
+    criarCupom: async (b) => {
+      const num = (id) => { const v = String($(id).value).trim().replace(/\./g, '').replace(',', '.'); return v ? Number(v) : null; };
+      const codigo = String($('cCod').value).toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const tipo = S.cTipo === 'valor' ? 'valor' : 'pct';
+      const valor = num('cVal'), minimo = num('cMin'), lim = num('cLim');
+      if (codigo.length < 3) { toast('O código precisa de 3 a 20 letras ou números.', true); return; }
+      if (!valor || valor <= 0 || (tipo === 'pct' && valor > 90)) { toast(tipo === 'pct' ? 'Desconto de 1% a 90%.' : 'Informe o valor do desconto.', true); return; }
+      if (S.cupons.some(c => c.codigo === codigo)) { toast(`Já existe o cupom ${codigo}.`, true); return; }
+      if (lim !== null && (!Number.isInteger(lim) || lim < 1)) { toast('O limite de usos precisa ser um número inteiro.', true); return; }
+      b.disabled = true;
+      try {
+        await db.criarCupom({ codigo, tipo, valor, minimo: minimo || 0, valido_ate: $('cAte').value || null, limite_usos: lim });
+        await carregar(['cupons']); render(); toast(`Cupom ${codigo} criado. Já vale no site.`);
+      } catch (e) { falha(e); b.disabled = false; }
+    },
+    cupomLiga: async (b) => {
+      b.disabled = true;
+      const on = b.dataset.on === '1';
+      try { await db.ligarCupom(b.dataset.k, on); await carregar(['cupons']); render(); toast(on ? 'Cupom ligado.' : 'Cupom desligado: não vale mais no site.'); } catch (e) { falha(e); b.disabled = false; }
+    },
+    cupomApaga: async (b) => {
+      const k = b.dataset.k;
+      if (S.apagandoCupom !== k) { S.apagandoCupom = k; render(); return; }
+      b.disabled = true;
+      try { await db.apagarCupom(k); S.apagandoCupom = null; await carregar(['cupons']); render(); toast('Cupom apagado.'); } catch (e) { falha(e); b.disabled = false; }
     },
     bloquearDia: async (b) => {
       const dia = ($('agDia') || {}).value;

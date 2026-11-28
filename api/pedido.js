@@ -7,11 +7,11 @@ module.exports = async (req, res) => {
   const id = new URL(req.url, 'http://x').searchParams.get('id');
   if (!isUuid(id)) return send(res, 400, { erro: 'Pedido inválido' });
   try {
-    const rows = await db(`pedidos?id=eq.${id}&select=numero,status,subtotal,frete,total,entrega->>nome,servico:entrega->>servico,rastreio,pedido_itens(codigo,nome,preco)`);
+    const rows = await db(`pedidos?id=eq.${id}&select=numero,status,subtotal,frete,total,desconto,cupom,pagamento,entrega->>nome,servico:entrega->>servico,rastreio,pedido_itens(codigo,nome,preco)`);
     if (!rows.length) return send(res, 404, { erro: 'Pedido não encontrado' });
     const p = rows[0];
     return send(res, 200, {
-      numero: p.numero, status: p.status, subtotal: p.subtotal, frete: p.frete, total: p.total,
+      numero: p.numero, status: p.status, subtotal: p.subtotal, frete: p.frete, total: p.total, desconto: Number(p.desconto) || 0, cupom: p.cupom, pagamento: p.pagamento,
       entrega: p.nome, retirada: p.servico === 'retirada', rastreio: p.rastreio, itens: p.pedido_itens,
     });
   } catch (e) {
