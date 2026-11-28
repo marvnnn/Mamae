@@ -78,11 +78,11 @@ create policy "admin gerencia pedidos" on pedidos for all using (is_admin()) wit
 
 create table if not exists pedido_itens (
   pedido_id uuid not null references pedidos (id) on delete cascade,
-  produto_id uuid not null references produtos (id),
+  produto_id uuid references produtos (id) on delete set null, -- fica nulo se a peça for excluída; código, nome e preço ficam
   codigo text not null,
   nome text not null,
   preco numeric(10, 2) not null,
-  primary key (pedido_id, produto_id)
+  primary key (pedido_id, codigo)
 );
 alter table pedido_itens enable row level security;
 create policy "admin gerencia itens" on pedido_itens for all using (is_admin()) with check (is_admin());
@@ -137,7 +137,15 @@ declare
 begin
   select * into ped from pedidos where id = p_pedido for update;
   if not found then return 'nao_encontrado'; end if;
-  if ped.status in ('pago', 'enviado', 'entregue') then return 'ja_pago'; end if;
+  if ped.status in ('pago', 'enviado', 'entregue', 'problema') then return 'ja_pago'; end if;
+
+  -- Pagamento de pedido cancelado ou com peça excluída: vira "problema" para a Lau devolver o valor.
+  if ped.status = 'cancelado' or exists (select 1 from pedido_itens where pedido_id = p_pedido and produto_id is null) then
+    update pedidos set status = 'problema', mp_payment_id = p_payment, mp_status = p_status, pago_em = now(),
+      observacao = 'Pago, mas o pedido tinha sido cancelado ou uma peça foi excluída. Devolver o valor pelo Mercado Pago ou combinar troca.'
+    where id = p_pedido;
+    return 'conflito';
+  end if;
 
   perform 1 from produtos where id in (select produto_id from pedido_itens where pedido_id = p_pedido) for update;
   select count(*) into conflito from produtos p
@@ -174,7 +182,32 @@ begin
   end if;
 end $$;
 
+-- Ao excluir uma peça, os pedidos ainda não pagos que a contêm são cancelados
+-- e as outras peças desses pedidos voltam para a vitrine.
+create or replace function cancelar_pedidos_da_peca() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  ped uuid;
+begin
+  for ped in
+    select i.pedido_id from pedido_itens i join pedidos p on p.id = i.pedido_id
+    where i.produto_id = old.id and p.status = 'aguardando_pagamento'
+  loop
+    update pedidos set status = 'cancelado', mp_status = 'peca_excluida'
+    where id = ped and status = 'aguardando_pagamento';
+    -- A peça excluída não é tocada aqui: ela está sendo apagada.
+    update produtos set status = 'disponivel', reservado_ate = null, atualizado_em = now()
+    where status = 'reservado' and id <> old.id
+      and id in (select produto_id from pedido_itens where pedido_id = ped);
+  end loop;
+  return old;
+end $$;
+drop trigger if exists produtos_antes_de_excluir on produtos;
+create trigger produtos_antes_de_excluir before delete on produtos
+  for each row execute function cancelar_pedidos_da_peca();
+
 revoke execute on function reservar_produtos(uuid[], integer) from public, anon, authenticated;
+revoke execute on function cancelar_pedidos_da_peca() from public, anon, authenticated;
 revoke execute on function confirmar_pagamento(uuid, text, text) from public, anon, authenticated;
 revoke execute on function liberar_pedido(uuid, text) from public, anon, authenticated;
 
