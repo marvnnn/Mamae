@@ -19,7 +19,7 @@ self.addEventListener('push', (e) => {
   e.waitUntil(self.registration.showNotification(a.titulo || 'LauSemijoias', {
     body: a.corpo || 'Novidade no painel.',
     icon: '/img/app-192.png',
-    badge: '/img/app-192.png',
+    badge: '/img/badge-ls.png',
     vibrate: [200, 100, 200],
     data: { url: a.url || '/painel.html' },
   }));
