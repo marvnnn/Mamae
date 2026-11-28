@@ -100,7 +100,8 @@
     .search input { width: 240px; background: var(--surface); border: 1px solid var(--rule); padding: 11px 12px 11px 38px; font-size: 14px; }
     .search input:focus { outline: none; border-color: var(--gold); }
     .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; color: var(--muted); }
-    .tools select { background: var(--surface); border: 1px solid var(--rule); padding: 11px 12px; font-size: 14px; }
+    .tools select { -webkit-appearance: none; appearance: none; cursor: pointer; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%23C9A84C' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 16px center; border: 1px solid var(--rule); padding: 11px 44px 11px 16px; font-size: 14px; }
+    .tools select:focus { outline: none; border-color: var(--gold); }
     .tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; margin-bottom: 40px; min-width: 0; }
     .tabs::-webkit-scrollbar { display: none; }
     .tab { flex-shrink: 0; padding: 9px 18px; font-size: 14px; color: var(--muted); border: 1px solid var(--rule-soft); border-radius: 999px; transition: color .2s, border-color .2s; }
