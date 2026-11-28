@@ -366,7 +366,7 @@ grant all on push_inscricoes to service_role;
 alter table pedidos add column if not exists status_em timestamptz;
 alter table pedidos add column if not exists avaliacao_convite_em timestamptz;
 
-create or replace function marcar_status_em() returns trigger language plpgsql as $$
+create or replace function marcar_status_em() returns trigger language plpgsql set search_path = public as $$
 begin
   if new.status is distinct from old.status then new.status_em := now(); end if;
   return new;
