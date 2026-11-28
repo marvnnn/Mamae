@@ -104,7 +104,7 @@ module.exports = async (req, res) => {
         auto_return: 'approved',
         // Sem boleto (demora para compensar). Pix: só Pix, à vista. Cartão: sem Pix, para o desconto do Pix não ser burlado.
         payment_methods: v.pagamento === 'pix'
-          ? { installments: 1, excluded_payment_types: [{ id: 'ticket' }, { id: 'credit_card' }, { id: 'debit_card' }, { id: 'prepaid_card' }, { id: 'atm' }] }
+          ? { installments: 1, excluded_payment_types: [{ id: 'ticket' }, { id: 'credit_card' }, { id: 'debit_card' }, { id: 'prepaid_card' }, { id: 'atm' }, { id: 'digital_currency' }] } // digital_currency = Mercado Parcelado
           : { installments: PARCELAS_MAX, excluded_payment_types: [{ id: 'ticket' }, { id: 'bank_transfer' }, { id: 'atm' }] },
         expires: true,
         expiration_date_to: expira,
