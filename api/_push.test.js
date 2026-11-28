@@ -63,4 +63,9 @@ test('montarAviso: pedido pago e visita marcada', () => {
   assert.match(r.titulo, /Retirada marcada/);
   assert.match(r.corpo, /pedido nº 4/);
   assert.match(montarAviso({ tipo: 'teste' }).titulo, /Teste/);
+  const a = montarAviso({ tipo: 'avaliacao', nota: 4, nome: 'Carla', numero: 9 });
+  assert.match(a.titulo, /avaliação/i);
+  assert.match(a.corpo, /★★★★☆/);
+  assert.match(a.corpo, /Carla/);
+  assert.strictEqual(a.url, '/painel.html#resumo');
 });

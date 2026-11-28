@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Avaliar compra · LauSemijoias</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --black: #000; --gold: #C9A84C; --gold-l: #E3C878; --gold-d: #8E7330; --ivory: #EDE6D6; --muted: #9C9484; --rule: rgba(201,168,76,.26); }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: var(--black); color: var(--ivory); font-family: 'Figtree', system-ui, sans-serif; line-height: 1.55; }
+    :focus-visible { outline: 2px solid var(--gold-l); outline-offset: 3px; }
+    header { border-bottom: 1px solid var(--rule); padding: 16px 24px; }
+    .logo { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: var(--gold-l); }
+    .logo img { height: 42px; width: auto; }
+    .logo span { font-family: 'Marcellus', serif; font-weight: 400; font-size: 15px; letter-spacing: .22em; padding-top: 3px; }
+    main { max-width: 620px; margin: 0 auto; padding: 48px 20px 80px; }
+    .num { color: var(--muted); font-size: 15px; margin-bottom: 8px; }
+    h1 { font-family: 'Marcellus', serif; font-weight: 400; font-size: clamp(30px, 6vw, 44px); line-height: 1.08; margin-bottom: 14px; }
+    .lead { color: var(--muted); font-size: 17px; max-width: 46ch; margin-bottom: 26px; }
+    .stars { display: flex; gap: 6px; margin: 6px 0 6px; }
+    .star { background: none; border: 0; cursor: pointer; font-size: 46px; line-height: 1; color: #3a3326; transition: color .15s, transform .15s; padding: 2px; }
+    .star.on { color: var(--gold-l); text-shadow: 0 0 18px rgba(232,208,138,.35); }
+    .star:hover { transform: scale(1.12); }
+    .legenda { color: var(--gold-l); min-height: 24px; margin-bottom: 22px; }
+    label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+    textarea { width: 100%; min-height: 130px; padding: 13px 14px; background: #0c0b09; color: var(--ivory); border: 1px solid var(--rule); font: inherit; font-size: 16px; resize: vertical; }
+    .fine { color: var(--muted); font-size: 13px; margin: 8px 0 18px; }
+    .btn { display: inline-flex; justify-content: center; background: var(--gold); color: var(--black); font: inherit; font-weight: 700; padding: 15px 26px; border: 0; text-decoration: none; cursor: pointer; margin: 6px 10px 10px 0; }
+    .btn[disabled] { opacity: .45; cursor: not-allowed; }
+    .btn.ghost { background: transparent; border: 1px solid var(--gold-d); color: var(--gold-l); }
+    .notice.warn { border: 1px solid #a8573f; color: #f0b8a4; padding: 12px 14px; margin: 0 0 16px; }
+  </style>
+</head>
+<body>
+  <header><a class="logo" href="/" aria-label="LauSemijoias"><img src="img/marca-icone.svg" alt=""><span>SEMI JÓIAS</span></a></header>
+  <main id="out" aria-live="polite"><h1>Carregando…</h1></main>
+  <script src="loja-config.js"></script>
+  <script>
+    (function () {
+      const CFG = window.LOJA_CONFIG || {};
+      const out = document.getElementById('out');
+      const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const q = new URLSearchParams(location.search);
+      const pedido = q.get('pedido');
+      const LEG = ['', 'Não gostei', 'Poderia ser melhor', 'Gostei', 'Gostei muito', 'Amei!'];
+      const whats = CFG.whatsapp ? `<a class="btn ghost" href="https://wa.me/${CFG.whatsapp.replace(/\D/g, '')}" target="_blank" rel="noopener">Falar com a Lau</a>` : '';
+      const S = { nota: Math.min(5, Math.max(0, parseInt(q.get('nota'), 10) || 0)), comentario: '', enviando: false, erro: '', info: null };
+
+      function fim(titulo, texto) {
+        out.innerHTML = `<h1>${titulo}</h1><p class="lead">${texto}</p><a class="btn" href="/">Ver a coleção</a>${whats}`;
+      }
+
+      function render() {
+        const i = S.info;
+        out.innerHTML = `
+          <p class="num">Pedido nº ${esc(i.numero)}</p>
+          <h1>Como ficaram suas joias, ${esc(i.nome)}?</h1>
+          <p class="lead">${i.itens.length ? esc(i.itens.join(', ')) + '. ' : ''}Sua opinião ajuda outras clientes e a Lau a escolher as próximas peças.</p>
+          ${S.erro ? `<p class="notice warn" role="alert">${esc(S.erro)}</p>` : ''}
+          <div class="stars" role="radiogroup" aria-label="Nota de 1 a 5 estrelas">
+            ${[1, 2, 3, 4, 5].map(n => `<button class="star${n <= S.nota ? ' on' : ''}" role="radio" aria-checked="${n === S.nota}" aria-label="${n} ${n === 1 ? 'estrela' : 'estrelas'}" data-n="${n}">★</button>`).join('')}
+          </div>
+          <p class="legenda">${S.nota ? LEG[S.nota] : 'Toque nas estrelas'}</p>
+          <label for="com">Conte como foi (opcional)</label>
+          <textarea id="com" maxlength="600" placeholder="A peça, a embalagem, a entrega…">${esc(S.comentario)}</textarea>
+          <p class="fine">Seu primeiro nome aparece junto com a avaliação no site, depois que a Lau aprovar. Veja a <a href="/privacidade" style="color:var(--gold-l)">política de privacidade</a>.</p>
+          <button class="btn" id="enviar" ${S.nota && !S.enviando ? '' : 'disabled'}>${S.enviando ? 'Enviando…' : 'Enviar avaliação'}</button>`;
+        out.querySelectorAll('.star').forEach(b => b.addEventListener('click', () => { S.nota = Number(b.dataset.n); S.erro = ''; render(); }));
+        document.getElementById('com').addEventListener('input', (e) => { S.comentario = e.target.value; });
+        document.getElementById('enviar').addEventListener('click', enviar);
+      }
+
+      async function enviar() {
+        if (!S.nota) return;
+        S.enviando = true; render();
+        try {
+          const r = await fetch(`${CFG.apiBase}/avaliacao`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pedido, nota: S.nota, comentario: S.comentario.trim() }) });
+          const d = await r.json().catch(() => ({}));
+          if (r.status === 409 && /já foi avaliado/.test(d.erro || '')) return fim('Este pedido já foi avaliado', 'Obrigada! Sua avaliação já chegou para a Lau.');
+          if (!r.ok) throw new Error(d.erro || 'Não foi possível enviar agora. Tente de novo em instantes.');
+          fim('Obrigada pela avaliação! 💛', S.nota >= 4 ? 'A Lau vai adorar ler. Volte sempre para ver as novidades.' : 'A Lau vai ler com carinho. Se algo não saiu como você esperava, fale com ela pelo WhatsApp: ela resolve com você.');
+        } catch (e) {
+          S.enviando = false; S.erro = e.message; render();
+        }
+      }
+
+      async function iniciar() {
+        if (!pedido || !CFG.apiBase) return fim('Link incompleto', 'Abra o link que chegou no seu e-mail, ou fale com a Lau pelo WhatsApp.');
+        try {
+          const r = await fetch(`${CFG.apiBase}/avaliacao?pedido=${encodeURIComponent(pedido)}`);
+          if (!r.ok) throw new Error();
+          const d = await r.json();
+          if (d.ja) return fim('Este pedido já foi avaliado', 'Obrigada! Sua avaliação já chegou para a Lau.');
+          if (!d.pode) return fim('Ainda não dá para avaliar', 'A avaliação abre assim que o pedido for enviado ou entregue. Você recebe um e-mail quando chegar a hora.');
+          S.info = d; render();
+        } catch { fim('Não encontramos esse pedido', 'Confira o link que chegou no seu e-mail ou fale com a Lau pelo WhatsApp.'); }
+      }
+      iniciar();
+    })();
+  </script>
+</body>
+</html>

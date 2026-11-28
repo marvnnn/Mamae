@@ -177,4 +177,41 @@ function montarLembrete(v) {
   return { assunto, html, texto };
 }
 
-module.exports = { montarEmail, enviarEmail, notificarCliente, montarLembrete };
+// Convite para avaliar a compra, enviado depois que o pedido chega (api/lembretes.js).
+function montarConviteAvaliacao(p, siteUrl) {
+  const base = String(siteUrl || 'https://www.lausemijoias.com.br').replace(/\/$/, '');
+  const link = `${base}/avaliar?pedido=${p.id}`;
+  const nome = primeiroNome(p.cliente_nome);
+  const pecas = (p.pedido_itens || []).map(i => i.nome).filter(Boolean);
+  const assunto = `Como ficaram suas joias? Avalie o pedido nº ${p.numero} · LauSemijoias`;
+  const corpo = 'Esperamos que você esteja amando suas peças! Conta pra gente como foi: sua avaliação leva menos de um minuto e ajuda outras clientes a escolher.';
+  const estrelas = [1, 2, 3, 4, 5].map(n => `<a href="${esc(link)}&amp;nota=${n}" style="color:${OURO};font-size:30px;text-decoration:none;padding:0 3px">★</a>`).join('');
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(assunto)}</title></head>
+<body style="margin:0;padding:0;background:${PRETO}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PRETO}"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#141414;border:1px solid #2a2a2a;font-family:Georgia,'Times New Roman',serif">
+  <tr><td style="padding:28px 28px 8px;text-align:center;border-bottom:1px solid ${OURO}">
+    <div style="color:${OURO};font-size:26px;letter-spacing:2px">LauSemijoias</div>
+    <div style="color:#8d8577;font-size:12px;letter-spacing:3px;padding:6px 0 18px">PRATA 925 · SEMIJOIAS</div>
+  </td></tr>
+  <tr><td style="padding:28px;text-align:center">
+    <p style="margin:0 0 12px;color:#f3efe6;font-size:18px">${nome ? `Olá, ${esc(nome)}!` : 'Olá!'}</p>
+    <p style="margin:0 0 18px;color:#d6cfc2;font-size:15px;line-height:1.6">${esc(corpo)}</p>
+    ${pecas.length ? `<p style="margin:0 0 18px;color:#8d8577;font-size:13px">Pedido nº ${esc(p.numero)}: ${esc(pecas.join(', '))}</p>` : ''}
+    <p style="margin:0 0 6px;color:#8d8577;font-size:12px;letter-spacing:2px">QUANTAS ESTRELAS?</p>
+    <div style="margin:0 0 22px">${estrelas}</div>
+    <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto"><tr><td style="background:${OURO};border-radius:2px">
+      <a href="${esc(link)}" style="display:inline-block;padding:14px 26px;color:${PRETO};font-family:Arial,sans-serif;font-size:14px;font-weight:bold;text-decoration:none">Avaliar minha compra</a>
+    </td></tr></table>
+  </td></tr>
+  <tr><td style="padding:18px 28px;border-top:1px solid #2a2a2a;color:#6f685d;font-size:12px;text-align:center;line-height:1.6">
+    LauSemijoias · Brumadinho (MG)<br>Algum problema com o pedido? Responda este e-mail ou escreva para ${esc(EMAIL_RESPOSTA)}
+  </td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+  const texto = ['LauSemijoias', '', nome ? `Olá, ${nome}!` : 'Olá!', corpo, '', `Avaliar o pedido nº ${p.numero}: ${link}`, `Algum problema? ${EMAIL_RESPOSTA}`].join('\n');
+  return { assunto, html, texto };
+}
+
+module.exports = { montarEmail, enviarEmail, notificarCliente, montarLembrete, montarConviteAvaliacao };

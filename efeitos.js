@@ -30,7 +30,10 @@
   grupo('.how h2', 0);
   grupo('.how li', 140);
   grupo('.quote img, .quote > div', 160);
+  grupo('.faq h2, .faq .sub', 0);
+  grupo('.faq details', 70);
   grupo('.foot-grid > *', 90);
+  window.lauFx = { grupo: grupo }; // a seção de avaliações chega depois, pelo servidor
 
   // Cartões das peças (a loja redesenha a grade ao filtrar e ao pôr na sacola)
   var grade = document.getElementById('grid');

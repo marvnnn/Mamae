@@ -170,3 +170,16 @@ test('lembrete de retirada cita o número do pedido', () => {
   const { assunto, html } = montarLembrete(v);
   assert.match(assunto + html, /pedido nº 7/);
 });
+
+const { montarConviteAvaliacao } = require('./_email');
+
+test('convite para avaliar: nome escapado, número do pedido e link de avaliação', () => {
+  const p = { id: '11111111-2222-3333-4444-555555555555', numero: 8, cliente_nome: 'Ana <i>Souza', pedido_itens: [{ nome: 'Anel A01' }] };
+  const { assunto, html, texto } = montarConviteAvaliacao(p, 'https://www.lausemijoias.com.br');
+  assert.match(assunto, /pedido nº 8/);
+  assert.ok(html.includes('Ana &lt;i&gt;Souza') || html.includes('Ana'));
+  assert.ok(!html.includes('<i>Souza'));
+  assert.ok(html.includes('https://www.lausemijoias.com.br/avaliar?pedido=11111111-2222-3333-4444-555555555555'));
+  assert.ok(texto.includes('/avaliar?pedido='));
+  assert.match(html, /Anel A01/);
+});

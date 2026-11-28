@@ -22,7 +22,7 @@
       ]
     },
     {
-      "source": "/(painel.html|pedido.html|pedido)",
+      "source": "/(painel.html|pedido.html|pedido|avaliar.html|avaliar)",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -57,6 +57,11 @@
       "source": "/privacidade.html",
       "destination": "/privacidade",
       "permanent": true
+    },
+    {
+      "source": "/avaliar.html",
+      "destination": "/avaliar",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -71,6 +76,10 @@
     {
       "source": "/privacidade",
       "destination": "/privacidade.html"
+    },
+    {
+      "source": "/avaliar",
+      "destination": "/avaliar.html"
     }
   ]
 }

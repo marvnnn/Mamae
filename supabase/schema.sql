@@ -358,3 +358,34 @@ revoke all on push_inscricoes from anon;
 revoke truncate, references, trigger on push_inscricoes from authenticated;
 grant select, insert, update, delete on push_inscricoes to authenticated;
 grant all on push_inscricoes to service_role;
+
+-- ---------- Avaliações das clientes ----------
+-- status_em: quando o status do pedido mudou pela última vez (o convite para avaliar sai 1 dia depois de "entregue"
+-- ou 10 dias depois de "enviado"). avaliacao_convite_em: o convite já foi enviado (um por pedido).
+alter table pedidos add column if not exists status_em timestamptz;
+alter table pedidos add column if not exists avaliacao_convite_em timestamptz;
+
+create or replace function marcar_status_em() returns trigger language plpgsql as $$
+begin
+  if new.status is distinct from old.status then new.status_em := now(); end if;
+  return new;
+end $$;
+drop trigger if exists pedidos_status_em on pedidos;
+create trigger pedidos_status_em before update on pedidos for each row execute function marcar_status_em();
+
+-- Só aparecem no site depois que a Lau aprova (aprovada = true). Gravadas pelo servidor (api/avaliacao.js).
+create table if not exists avaliacoes (
+  id uuid primary key default gen_random_uuid(),
+  pedido_id uuid unique references pedidos (id) on delete set null,
+  nome text not null,
+  nota int not null check (nota between 1 and 5),
+  comentario text not null default '',
+  aprovada boolean not null default false,
+  criado_em timestamptz not null default now()
+);
+alter table avaliacoes enable row level security;
+create policy "admin gerencia avaliações" on avaliacoes for all using (is_admin()) with check (is_admin());
+revoke all on avaliacoes from anon;
+revoke truncate, references, trigger on avaliacoes from authenticated;
+grant select, insert, update, delete on avaliacoes to authenticated;
+grant all on avaliacoes to service_role;

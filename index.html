@@ -331,6 +331,40 @@
     .fx .how li::before { transition: color .6s, text-shadow .6s; }
     .fx .how li.fx-in::before { text-shadow: 0 0 24px rgba(232, 208, 138, .35); }
     @media (prefers-reduced-motion: reduce) { .fx-brilhos { display: none; } }
+
+    /* ---------- Avaliações ---------- */
+    .reviews { border-top: 1px solid var(--rule-soft); padding: clamp(64px, 9vh, 104px) 0; }
+    .reviews h2, .faq h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 3.4vw, 44px); margin-bottom: 10px; }
+    .reviews .media { color: var(--muted); margin-bottom: 36px; }
+    .reviews .media b { color: var(--gold-l); font-weight: 600; }
+    .rev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+    .rev { border: 1px solid var(--rule-soft); background: linear-gradient(180deg, rgba(201, 168, 76, .05), transparent 70%); padding: 24px; }
+    .rev .st { color: var(--gold-l); letter-spacing: 3px; font-size: 18px; margin-bottom: 12px; }
+    .rev .st i { color: #3a3326; font-style: normal; }
+    .rev p { color: var(--ivory); font-size: 15px; margin-bottom: 14px; }
+    .rev small { color: var(--muted); font-size: 13px; }
+    /* ---------- Dúvidas ---------- */
+    .faq { border-top: 1px solid var(--rule-soft); padding: clamp(64px, 9vh, 104px) 0; }
+    .faq .sub { color: var(--muted); margin-bottom: 32px; }
+    .faq-list { max-width: 820px; }
+    .faq details { border-bottom: 1px solid var(--rule-soft); }
+    .faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 0; font-family: var(--serif); font-size: clamp(18px, 2vw, 21px); }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary::after { content: '+'; color: var(--gold); font-family: var(--sans); font-size: 26px; font-weight: 300; transition: transform .3s; }
+    .faq details[open] summary::after { transform: rotate(45deg); }
+    .faq summary:hover { color: var(--gold-l); }
+    .faq details p { color: var(--muted); font-size: 15px; max-width: 64ch; padding: 0 0 22px; }
+    .faq details p + p { margin-top: -10px; }
+    .faq details a { color: var(--gold-l); }
+    /* ---------- WhatsApp flutuante ---------- */
+    .zap { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 50; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center;
+      background: var(--sheen); background-size: 160% 100%; color: #120E05; box-shadow: 0 10px 28px rgba(0, 0, 0, .55), 0 0 0 1px rgba(243, 226, 166, .35); text-decoration: none; transition: transform .25s, background-position .5s; }
+    .zap:hover { transform: translateY(-2px) scale(1.04); background-position: 100% 0; }
+    .zap svg { width: 30px; height: 30px; }
+    .zap .tip { position: absolute; right: 70px; white-space: nowrap; background: var(--surface); color: var(--ivory); border: 1px solid var(--rule); font-size: 14px; padding: 8px 14px; opacity: 0; transform: translateX(8px); transition: opacity .25s, transform .25s; pointer-events: none; }
+    .zap:hover .tip, .zap:focus-visible .tip { opacity: 1; transform: none; }
+    .fx .zap { animation: fxZap 3s ease-in-out 5s 2; }
+    @keyframes fxZap { 0%, 100% { box-shadow: 0 10px 28px rgba(0,0,0,.55), 0 0 0 1px rgba(243,226,166,.35); } 50% { box-shadow: 0 10px 28px rgba(0,0,0,.55), 0 0 0 10px rgba(232,208,138,.12); } }
   </style>
   <script>
     try {
@@ -364,6 +398,7 @@
         <a href="#colecao">Coleção</a>
         <a href="#como-comprar">Como comprar</a>
         <a href="/agendar">Agendar visita</a>
+        <a href="#duvidas">Dúvidas</a>
         <a href="#contato">Contato</a>
       </nav>
       <button class="bag-btn" id="openBag" aria-label="Abrir sacola">
@@ -435,6 +470,36 @@
         </ol>
       </div>
     </section>
+
+    <section class="reviews" id="avaliacoes" aria-labelledby="revTitulo" hidden>
+      <div class="wrap">
+        <h2 id="revTitulo">O que dizem as clientes</h2>
+        <p class="media" id="revMedia"></p>
+        <div class="rev-grid" id="revGrid"></div>
+      </div>
+    </section>
+
+    <section class="faq" id="duvidas" aria-labelledby="faqTitulo">
+      <div class="wrap">
+        <h2 id="faqTitulo">Dúvidas frequentes</h2>
+        <p class="sub">Não achou o que procurava? Fale com a Lau pelo WhatsApp.</p>
+        <div class="faq-list">
+          <details><summary>As peças são de prata de verdade?</summary>
+            <p>Cada peça informa o material: <b>Prata 925</b> ou <b>Semijoia</b>. A Lau escolhe uma a uma, e você pode ver de perto antes de comprar <a href="/agendar">agendando uma visita</a>.</p></details>
+          <details><summary>Posso trocar ou desistir da compra?</summary>
+            <p>Sim. Em compras pelo site, você tem <b>7 dias depois de receber</b> para desistir, como garante o Código de Defesa do Consumidor. Fale com a Lau pelo WhatsApp com o número do pedido, e a peça precisa voltar sem sinais de uso.</p></details>
+          <details><summary>E se a peça tiver algum defeito?</summary>
+            <p>Toda peça tem <b>garantia de 90 dias contra defeito de fabricação</b>. Mande uma foto para a Lau pelo WhatsApp com o número do pedido: ela troca a peça ou devolve o valor.</p></details>
+          <details><summary>Quando minha peça é enviada?</summary>
+            <p>A Lau posta em até <b>1 dia útil depois da confirmação do pagamento</b>, e o prazo dos Correios aparece antes de você pagar. Em Brumadinho, a entrega é combinada pelo WhatsApp. Se preferir buscar, é grátis: escolha a retirada e <a href="/agendar">agende um horário</a>.</p></details>
+          <details><summary>Como cuidar das minhas joias?</summary>
+            <p><b>Prata 925:</b> guarde cada peça separada, em lugar seco, longe do ar. Evite perfume, creme, cloro de piscina e água do mar. Se escurecer, uma flanela de limpar prata devolve o brilho.</p>
+            <p><b>Semijoia:</b> tire para tomar banho, nadar e fazer exercício. Coloque depois do perfume e do creme, e seque com um pano macio antes de guardar.</p></details>
+          <details><summary>O pagamento é seguro?</summary>
+            <p>Sim. O pagamento é feito no ambiente do <b>Mercado Pago</b>, no Pix ou no cartão em até 6x, e os dados do cartão não passam pela loja. Você recebe a confirmação do pedido por e-mail.</p></details>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="foot" id="contato">
@@ -472,5 +537,33 @@
   <script src="catalogo.js" onerror="window.CATALOGO = window.CATALOGO || null"></script>
   <script src="loja.js"></script>
   <script src="efeitos.js" defer></script>
+  <a class="zap" id="zap" href="#contato" aria-label="Falar com a Lau no WhatsApp" hidden>
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 15l-1.4 5.1 5.24-1.37A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.1.82.83-3.03-.2-.31a8.22 8.22 0 1 1 6.95 3.85Zm4.5-6.15c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.55.12-.17.25-.64.8-.78.96-.14.17-.29.19-.53.06-.25-.12-1.04-.38-1.98-1.22a7.4 7.4 0 0 1-1.37-1.7c-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.15.17-.25.25-.42.08-.16.04-.31-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47a.9.9 0 0 0-.65.3 2.74 2.74 0 0 0-.86 2.04c0 1.2.88 2.37 1 2.53.12.17 1.73 2.64 4.2 3.7.58.26 1.04.41 1.4.52.59.19 1.12.16 1.55.1.47-.07 1.46-.6 1.66-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.47-.29Z"/></svg>
+    <span class="tip">Fale com a Lau</span>
+  </a>
+  <script>
+    (function () {
+      var CFG = window.LOJA_CONFIG || {}, zap = document.getElementById('zap');
+      var numero = String(CFG.whatsapp || '').replace(/\D/g, '');
+      if (numero) { zap.href = 'https://wa.me/' + numero + '?text=' + encodeURIComponent('Olá, Lau! Vim pela loja online.'); zap.target = '_blank'; zap.rel = 'noopener'; }
+      zap.hidden = false;
+
+      // Avaliações aprovadas pela Lau (a seção fica escondida enquanto não houver nenhuma)
+      var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+      fetch((CFG.apiBase || '/api') + '/avaliacao').then(function (r) { return r.ok ? r.json() : { avaliacoes: [] }; }).then(function (d) {
+        var l = (d && d.avaliacoes) || [];
+        if (!l.length) return;
+        var media = l.reduce(function (s, a) { return s + a.nota; }, 0) / l.length;
+        document.getElementById('revMedia').innerHTML = '<b>' + media.toFixed(1).replace('.', ',') + ' de 5</b> · ' + l.length + (l.length === 1 ? ' avaliação' : ' avaliações') + ' de quem já comprou';
+        document.getElementById('revGrid').innerHTML = l.map(function (a) {
+          var mes = new Date(a.data).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+          return '<article class="rev"><div class="st" aria-label="' + a.nota + ' de 5 estrelas">' + '★'.repeat(a.nota) + '<i>' + '★'.repeat(5 - a.nota) + '</i></div>' +
+            (a.comentario ? '<p>“' + esc(a.comentario) + '”</p>' : '') + '<small>' + esc(a.nome) + ' · ' + mes + '</small></article>';
+        }).join('');
+        document.getElementById('avaliacoes').hidden = false;
+        if (window.lauFx) window.lauFx.grupo('#avaliacoes h2, #avaliacoes .media, #avaliacoes .rev', 90);
+      }).catch(function () {});
+    })();
+  </script>
 </body>
 </html>

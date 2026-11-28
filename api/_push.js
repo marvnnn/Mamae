@@ -45,6 +45,10 @@ function montarAviso(a) {
   if (a.tipo === 'teste') {
     return { titulo: '🔔 Teste de aviso', corpo: 'Se você está vendo isto, os avisos de pedidos e visitas estão funcionando.', url: '/painel.html#ajustes' };
   }
+  if (a.tipo === 'avaliacao') {
+    const n = Math.max(1, Math.min(5, Number(a.nota) || 0));
+    return { titulo: '⭐ Nova avaliação para aprovar', corpo: `${'★'.repeat(n)}${'☆'.repeat(5 - n)} · ${a.nome}${a.numero ? ` · pedido nº ${a.numero}` : ''}. Toque para ver e aprovar.`, url: '/painel.html#resumo' };
+  }
   if (a.tipo === 'pedido') {
     return {
       titulo: `🛍️ Pedido nº ${a.numero} pago`,

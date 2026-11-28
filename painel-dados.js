@@ -184,6 +184,8 @@
       async removerAvisos() {},
       async testarAvisos() { return { aparelhos: 0 }; },
       async listarBloqueios() { return []; },
+      async listarAvaliacoes() { return []; },
+      async aprovarAvaliacao() {},
       async exportar() {
         const [jewelry, sales, deletedCodes] = await Promise.all(['jewelry', 'sales', 'deletedCodes'].map(s => tx(s, 'readonly', t => req(t.objectStore(s).getAll()))));
         return { jewelry, sales, deletedCodes };
@@ -326,6 +328,8 @@
         const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
         return (await ok(sb.from('dias_bloqueados').select('dia').gte('dia', hoje).order('dia'))).map(r => r.dia);
       },
+      async listarAvaliacoes() { return ok(sb.from('avaliacoes').select('*, pedidos(numero)').order('criado_em', { ascending: false }).limit(60)); },
+      async aprovarAvaliacao(id, aprovada) { await ok(sb.from('avaliacoes').update({ aprovada }).eq('id', id)); },
       async bloquearDia(dia) { await ok(sb.from('dias_bloqueados').upsert({ dia })); },
       async desbloquearDia(dia) { await ok(sb.from('dias_bloqueados').delete().eq('dia', dia)); },
 

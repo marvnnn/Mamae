@@ -60,7 +60,7 @@
 
   let db = null;
   const S = {
-    sessao: null, produtos: [], vendas: [], pedidos: [], visitas: [], bloqueios: [], pagina: 'pecas', cancelando: null,
+    sessao: null, produtos: [], vendas: [], pedidos: [], visitas: [], bloqueios: [], avaliacoes: [], pagina: 'pecas', cancelando: null,
     filtro: { q: '', tipo: '', st: 'disponivel' },
     venda: { ids: [], desconto: '', descTipo: 'R$', cliente: '', pagamento: 'Pix', parcelas: 1, q: '' },
     pedFiltro: 'enviar',
@@ -165,8 +165,8 @@
   }
 
   async function carregar(partes) {
-    const p = partes || ['produtos', 'vendas', 'pedidos', 'visitas', 'bloqueios'];
-    const fn = { produtos: () => db.listarProdutos(), vendas: () => db.listarVendas(), pedidos: () => db.listarPedidos(), visitas: () => db.listarVisitas(), bloqueios: () => db.listarBloqueios() };
+    const p = partes || ['produtos', 'vendas', 'pedidos', 'visitas', 'bloqueios', 'avaliacoes'];
+    const fn = { produtos: () => db.listarProdutos(), vendas: () => db.listarVendas(), pedidos: () => db.listarPedidos(), visitas: () => db.listarVisitas(), bloqueios: () => db.listarBloqueios(), avaliacoes: () => db.listarAvaliacoes() };
     const res = await Promise.allSettled(p.map(k => fn[k]()));
     res.forEach((r, i) => { if (r.status === 'fulfilled') S[p[i]] = r.value; else falha(r.reason); });
   }
@@ -686,7 +686,24 @@
         <span class="thumb" style="font-size:13px;color:var(--gold-l);text-align:center;line-height:1.2">${data(v.criado_em, { day: '2-digit' })}<br>${data(v.criado_em, { month: 'short' }).replace('.', '')}</span>
         <span class="t"><b>${esc(v.cliente || 'Cliente não informada')}</b><span>${v.itens.map(i => esc(i.codigo)).join(', ')}, ${esc(v.pagamento)}${v.parcelas > 1 ? ` em ${v.parcelas}x` : ''}</span></span>
         <span class="r"><b>${money(v.total)}</b><span class="st">${v.origem === 'online' ? 'Site' : 'Balcão'}</span></span></button>`).join('')}</div>`
-      : `<div class="empty"><h3>Nenhuma venda em ${esc(nomeMes)}</h3><p>As vendas do balcão e do site aparecem aqui.</p>${atual ? '<a class="btn gold" href="#vender">Registrar uma venda</a>' : ''}</div>`}`;
+      : `<div class="empty"><h3>Nenhuma venda em ${esc(nomeMes)}</h3><p>As vendas do balcão e do site aparecem aqui.</p>${atual ? '<a class="btn gold" href="#vender">Registrar uma venda</a>' : ''}</div>`}
+      ${secAvaliacoes()}`;
+  }
+
+  // Avaliações das clientes: chegam escondidas e só aparecem no site depois que a Lau aprova.
+  function secAvaliacoes() {
+    const l = S.avaliacoes;
+    const novas = l.filter(a => !a.aprovada).length;
+    const est = (n) => `<span style="color:var(--gold-l);letter-spacing:2px">${'★'.repeat(n)}</span><span style="color:#3a3326;letter-spacing:2px">${'★'.repeat(5 - n)}</span>`;
+    return `<h2 class="section-t" id="avaliacoes">Avaliações das clientes${novas ? ` · ${novas} para aprovar` : ''}</h2>
+      ${l.length ? `<div class="list">${l.map(a => `<div class="item" style="cursor:default;align-items:flex-start">
+          <span class="t"><b>${est(a.nota)} ${esc(a.nome)}${a.pedidos ? ` · pedido nº ${esc(a.pedidos.numero)}` : ''}</b>
+            <span>${a.comentario ? `“${esc(a.comentario)}”` : 'Sem comentário.'}</span>
+            <span style="font-size:13px">${esc(new Date(a.criado_em).toLocaleDateString('pt-BR', SP))} · ${a.aprovada ? 'Aparece no site' : 'Esperando sua aprovação'}</span></span>
+          <span class="r">${a.aprovada
+            ? `<button class="btn quiet" data-act="avaliacaoVer" data-id="${esc(a.id)}" data-k="0">Tirar do site</button>`
+            : `<button class="btn gold" data-act="avaliacaoVer" data-id="${esc(a.id)}" data-k="1">Mostrar no site</button>`}</span></div>`).join('')}</div>`
+      : `<div class="empty"><h3>Nenhuma avaliação ainda</h3><p>Um dia depois de marcar um pedido como entregue (ou 10 dias depois de enviado pelos Correios), o site manda um e-mail pedindo para a cliente avaliar. As avaliações chegam aqui e só aparecem na loja quando você aprovar.</p></div>`}`;
   }
 
   // Pizza (rosca) em SVG: cada fatia é um arco do mesmo círculo. A legenda repete valor e porcentagem, para não depender só da cor.
@@ -992,6 +1009,11 @@
     concluir: concluirVenda,
     limpar: () => { S.venda = { ...S.venda, ids: [], desconto: '', cliente: '', parcelas: 1 }; renderResultados(); renderTicket(); },
     fped: (b) => { S.pedFiltro = b.dataset.k; document.querySelectorAll('[data-act=fped]').forEach(x => x.setAttribute('aria-pressed', x === b)); renderPedidos(); },
+    avaliacaoVer: async (b) => {
+      b.disabled = true;
+      const mostrar = b.dataset.k === '1';
+      try { await db.aprovarAvaliacao(b.dataset.id, mostrar); await carregar(['avaliacoes']); render(); toast(mostrar ? 'Avaliação aparecendo no site.' : 'Avaliação tirada do site.'); } catch (e) { falha(e); b.disabled = false; }
+    },
     atualizarAg: async (b) => { b.disabled = true; await carregar(['visitas', 'bloqueios', 'pedidos']); render(); toast('Agenda atualizada.'); },
     cancelarVisita: async (b) => {
       const id = b.dataset.id;
