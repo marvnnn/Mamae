@@ -66,6 +66,14 @@
   ],
   "rewrites": [
     {
+      "source": "/peca/:codigo",
+      "destination": "/api/peca?codigo=:codigo"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/peca?sitemap=1"
+    },
+    {
       "source": "/agendar",
       "destination": "/agendar.html"
     },
@@ -81,5 +89,10 @@
       "source": "/avaliar",
       "destination": "/avaliar.html"
     }
-  ]
+  ],
+  "functions": {
+    "api/peca.js": {
+      "includeFiles": "index.html"
+    }
+  }
 }

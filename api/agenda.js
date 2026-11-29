@@ -1,5 +1,5 @@
 // GET  /api/agenda                                   →  { dias: [{ dia: 'AAAA-MM-DD', horas: ['09:00', ...] }] }
-// POST /api/agenda { inicio, nome, whatsapp, email, pedido? } →  { ok: true, inicio }  (409 se o horário já foi marcado)
+// POST /api/agenda { inicio, nome, whatsapp, email, pedido?, peca? } →  { ok: true, inicio }  (409 se o horário já foi marcado)
 // Visitas à Lau para ver as peças ou retirar um pedido. Não devolve dados de outras clientes, só horários livres.
 const { send, readJson, digits, isUuid, db, rpc } = require('./_lib');
 const { validarInicio, montarAgenda } = require('./_agenda');
@@ -27,16 +27,17 @@ module.exports = async (req, res) => {
     const whatsapp = digits(b.whatsapp).slice(0, 13);
     const email = limpa(b.email, 120).toLowerCase();
     const pedido = isUuid(b.pedido) ? b.pedido : null;
+    const peca = pedido ? '' : limpa(b.peca, 120); // "CÓDIGO · Nome", quando a cliente veio da ficha da peça
     if (!inicio) return send(res, 400, { erro: 'Escolha um dos horários disponíveis.' });
     if (nome.length < 2) return send(res, 400, { erro: 'Informe seu nome.' });
     if (whatsapp.length < 10) return send(res, 400, { erro: 'Informe o WhatsApp com DDD.' });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return send(res, 400, { erro: 'Confira o e-mail: o lembrete da visita chega por ele.' });
 
-    const r = await rpc('marcar_visita', { p_inicio: inicio, p_nome: nome, p_whatsapp: whatsapp, p_email: email, p_pedido: pedido });
+    const r = await rpc('marcar_visita', { p_inicio: inicio, p_nome: nome, p_whatsapp: whatsapp, p_email: email, p_pedido: pedido, ...(peca ? { p_peca: peca } : {}) });
     if (r === 'ok') {
       let pedidoNumero = null;
       if (pedido) pedidoNumero = await db(`pedidos?id=eq.${pedido}&select=numero`).then(l => l[0] && l[0].numero).catch(() => null);
-      await avisarLau({ tipo: 'visita', inicio, nome, pedidoNumero });
+      await avisarLau({ tipo: 'visita', inicio, nome, pedidoNumero, peca });
       return send(res, 200, { ok: true, inicio });
     }
     if (r === 'ja_tem') return send(res, 409, { erro: 'Você já tem uma visita marcada. Para mudar o horário, fale com a Lau pelo WhatsApp.' });

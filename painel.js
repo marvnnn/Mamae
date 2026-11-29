@@ -62,7 +62,7 @@
 
   let db = null;
   const S = {
-    sessao: null, produtos: [], vendas: [], pedidos: [], visitas: [], bloqueios: [], avaliacoes: [], cupons: [], pixDesconto: 0, pagina: 'pecas', cancelando: null,
+    sessao: null, produtos: [], vendas: [], pedidos: [], visitas: [], bloqueios: [], avaliacoes: [], cupons: [], avisosPeca: [], pixDesconto: 0, pagina: 'pecas', cancelando: null,
     filtro: { q: '', tipo: '', st: 'disponivel' },
     venda: { ids: [], desconto: '', descTipo: 'R$', cliente: '', pagamento: 'Pix', parcelas: 1, q: '' },
     pedFiltro: 'enviar',
@@ -167,8 +167,8 @@
   }
 
   async function carregar(partes) {
-    const p = partes || ['produtos', 'vendas', 'pedidos', 'visitas', 'bloqueios', 'avaliacoes', 'cupons', 'pixDesconto'];
-    const fn = { produtos: () => db.listarProdutos(), vendas: () => db.listarVendas(), pedidos: () => db.listarPedidos(), visitas: () => db.listarVisitas(), bloqueios: () => db.listarBloqueios(), avaliacoes: () => db.listarAvaliacoes(), cupons: () => db.listarCupons(), pixDesconto: () => db.lerPixDesconto() };
+    const p = partes || ['produtos', 'vendas', 'pedidos', 'visitas', 'bloqueios', 'avaliacoes', 'cupons', 'avisosPeca', 'pixDesconto'];
+    const fn = { produtos: () => db.listarProdutos(), vendas: () => db.listarVendas(), pedidos: () => db.listarPedidos(), visitas: () => db.listarVisitas(), bloqueios: () => db.listarBloqueios(), avaliacoes: () => db.listarAvaliacoes(), cupons: () => db.listarCupons(), avisosPeca: () => db.listarAvisosPeca(), pixDesconto: () => db.lerPixDesconto() };
     const res = await Promise.allSettled(p.map(k => fn[k]()));
     res.forEach((r, i) => { if (r.status === 'fulfilled') S[p[i]] = r.value; else falha(r.reason); });
   }
@@ -235,7 +235,7 @@
         const confirmando = S.cancelando === v.id;
         return `<div class="item" style="grid-template-columns:64px 1fr">
           <span class="thumb" style="font-family:var(--serif);color:var(--gold-l);font-size:16px">${esc(hora(v.inicio))}</span>
-          <span class="t"><b>${esc(v.nome)}</b><span>${esc(oQue(v).replace(/^./, c => c.toUpperCase()))} · WhatsApp ${esc(v.whatsapp)}${v.email ? ` · ${esc(v.email)}` : ''}${v.lembrete_enviado_em ? ' · lembrete enviado por e-mail' : ''}</span>
+          <span class="t"><b>${esc(v.nome)}</b><span>${esc(oQue(v).replace(/^./, c => c.toUpperCase()))}${v.peca ? ` para ver <b style="font-weight:500;color:var(--gold-l)">${esc(v.peca)}</b>` : ''} · WhatsApp ${esc(v.whatsapp)}${v.email ? ` · ${esc(v.email)}` : ''}${v.lembrete_enviado_em ? ' · lembrete enviado por e-mail' : ''}</span>
             <span class="acts" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
               <a class="btn gold" href="${esc(whatsVisita(v, lembrete))}" target="_blank" rel="noopener">Lembrar</a>
               <a class="btn line" href="${esc(whatsVisita(v, `Olá, ${nome1}! Aqui é a Lau, da LauSemijoias, sobre a sua ${oQue(v)} ${quandoTxt(v.inicio)}.`))}" target="_blank" rel="noopener">WhatsApp</a>
@@ -689,7 +689,26 @@
         <span class="t"><b>${esc(v.cliente || 'Cliente não informada')}</b><span>${v.itens.map(i => esc(i.codigo)).join(', ')}, ${esc(v.pagamento)}${v.parcelas > 1 ? ` em ${v.parcelas}x` : ''}</span></span>
         <span class="r"><b>${money(v.total)}</b><span class="st">${v.origem === 'online' ? 'Site' : 'Balcão'}</span></span></button>`).join('')}</div>`
       : `<div class="empty"><h3>Nenhuma venda em ${esc(nomeMes)}</h3><p>As vendas do balcão e do site aparecem aqui.</p>${atual ? '<a class="btn gold" href="#vender">Registrar uma venda</a>' : ''}</div>`}
-      ${secAvaliacoes()}`;
+      ${secAvaliacoes()}
+      ${secAvisosPeca()}`;
+  }
+
+  // Clientes que viram uma peça vendida e pediram aviso de peças parecidas.
+  // O site manda um e-mail sozinho quando você cadastra uma peça nova do mesmo tipo; aqui dá para ver quem está esperando.
+  function secAvisosPeca() {
+    const l = S.avisosPeca;
+    const porTipo = {};
+    l.forEach(a => { porTipo[a.tipo] = (porTipo[a.tipo] || 0) + 1; });
+    const resumo = Object.entries(porTipo).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${n} ${n === 1 ? 'pessoa quer' : 'pessoas querem'} ${esc(t.toLowerCase())}`).join(' · ');
+    return `<h2 class="section-t" id="esperando">Clientes esperando peças parecidas${l.length ? ` · ${l.length}` : ''}</h2>
+      ${l.length ? `<p style="color:var(--muted);margin-bottom:12px">${resumo}. Quando você cadastrar uma peça nova desse tipo, o site manda um e-mail para elas no dia seguinte, às 10h.</p>
+      <div class="list">${l.map(a => `<div class="item" style="cursor:default;align-items:flex-start">
+          <span class="t"><b>${esc(a.tipo)} · ${esc(a.email)}</b>
+            <span>${a.peca ? `Viu a peça vendida ${esc(a.peca)}` : 'Pediu aviso de peças parecidas'}</span>
+            <span style="font-size:13px">${esc(new Date(a.criado_em).toLocaleDateString('pt-BR', SP))}</span></span>
+          <span class="r" style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn line" href="mailto:${encodeURIComponent(a.email)}?subject=${encodeURIComponent('LauSemijoias: peças novas')}">E-mail</a>
+            <button class="btn quiet" data-act="apagarAvisoPeca" data-id="${esc(a.id)}">Apagar</button></span></div>`).join('')}</div>`
+      : `<div class="empty"><h3>Ninguém esperando por enquanto</h3><p>Quando uma cliente abrir uma peça vendida na loja e pedir aviso de peças parecidas, ela aparece aqui.</p></div>`}`;
   }
 
   // Avaliações das clientes: chegam escondidas e só aparecem no site depois que a Lau aprova.
@@ -1057,6 +1076,10 @@
       b.disabled = true;
       const mostrar = b.dataset.k === '1';
       try { await db.aprovarAvaliacao(b.dataset.id, mostrar); await carregar(['avaliacoes']); render(); toast(mostrar ? 'Avaliação aparecendo no site.' : 'Avaliação tirada do site.'); } catch (e) { falha(e); b.disabled = false; }
+    },
+    apagarAvisoPeca: async (b) => {
+      b.disabled = true;
+      try { await db.apagarAvisoPeca(b.dataset.id); await carregar(['avisosPeca']); render(); toast('Pedido de aviso apagado.'); } catch (e) { falha(e); b.disabled = false; }
     },
     atualizarAg: async (b) => { b.disabled = true; await carregar(['visitas', 'bloqueios', 'pedidos']); render(); toast('Agenda atualizada.'); },
     cancelarVisita: async (b) => {

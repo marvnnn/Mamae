@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /painel.html
+Disallow: /api/
+Disallow: /pedido
+Disallow: /avaliar
+
+Sitemap: https://www.lausemijoias.com.br/sitemap.xml

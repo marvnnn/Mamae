@@ -432,3 +432,73 @@ grant all on ajustes_loja to service_role;
 insert into ajustes_loja (chave, valor) values ('pix_desconto', '5') on conflict (chave) do nothing;
 -- Marca da tarefa diária dos e-mails (api/lembretes.js): atualizado_em = quando rodou pela última vez.
 insert into ajustes_loja (chave, valor) values ('lembretes', '{}') on conflict (chave) do nothing;
+
+-- ---------- Peça na visita, peças vendidas na vitrine, "me avise" e sacolas esquecidas (29/11/2026) ----------
+-- Peça que a cliente quer ver de perto (botão "Quero ver de perto" na ficha da peça).
+alter table visitas add column if not exists peca text;
+drop function if exists marcar_visita(timestamptz, text, text, text, uuid);
+create or replace function marcar_visita(p_inicio timestamptz, p_nome text, p_whatsapp text, p_email text, p_pedido uuid, p_peca text default null)
+returns text language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from dias_bloqueados where dia = (p_inicio at time zone 'America/Sao_Paulo')::date) then
+    return 'bloqueado';
+  end if;
+  if exists (select 1 from visitas where whatsapp = p_whatsapp and status = 'marcada' and inicio > now()) then
+    return 'ja_tem';
+  end if;
+  begin
+    insert into visitas (inicio, nome, whatsapp, email, pedido_id, peca)
+    values (p_inicio, p_nome, p_whatsapp, p_email, (select id from pedidos where id = p_pedido), nullif(p_peca, ''));
+  exception when unique_violation then
+    return 'ocupado';
+  end;
+  return 'ok';
+end $$;
+revoke execute on function marcar_visita(timestamptz, text, text, text, uuid, text) from public, anon, authenticated;
+grant execute on function marcar_visita(timestamptz, text, text, text, uuid, text) to service_role;
+
+-- Vitrine: as peças vendidas nos últimos 60 dias continuam aparecendo, com o selo "Vendida" (coluna nova no fim).
+create or replace view vitrine as
+  select id, codigo, nome, tipo, material, descricao, preco, fotos, criado_em, (status = 'vendido') as vendida
+  from produtos
+  where status = 'disponivel' or (status = 'reservado' and reservado_ate < now())
+     or (status = 'vendido' and atualizado_em > now() - interval '60 days');
+revoke all on vitrine from anon, authenticated;
+grant select on vitrine to anon, authenticated;
+
+-- "Me avise de peças parecidas": gravado pelo servidor (api/interesse.js). A tarefa diária (api/lembretes.js)
+-- manda um e-mail só, quando entra uma peça nova do mesmo tipo, e marca avisado_em.
+create table if not exists avisos_peca (
+  id uuid primary key default gen_random_uuid(),
+  email text not null,
+  tipo text not null,
+  peca text,
+  criado_em timestamptz not null default now(),
+  avisado_em timestamptz
+);
+alter table avisos_peca enable row level security;
+drop policy if exists "admin gerencia avisos de peça" on avisos_peca;
+create policy "admin gerencia avisos de peça" on avisos_peca for all using (is_admin()) with check (is_admin());
+revoke all on avisos_peca from anon;
+revoke truncate, references, trigger on avisos_peca from authenticated;
+grant select, insert, update, delete on avisos_peca to authenticated;
+grant all on avisos_peca to service_role;
+
+-- Sacola esquecida: guardada quando a cliente digita o e-mail na finalização (api/interesse.js).
+-- A tarefa diária manda um lembrete só (lembrete_em) se ela não pagou e as peças ainda estão à venda.
+create table if not exists sacolas (
+  email text primary key,
+  nome text,
+  itens uuid[] not null,
+  atualizado_em timestamptz not null default now(),
+  lembrete_em timestamptz
+);
+alter table sacolas enable row level security;
+drop policy if exists "admin gerencia sacolas" on sacolas;
+create policy "admin gerencia sacolas" on sacolas for all using (is_admin()) with check (is_admin());
+revoke all on sacolas from anon;
+revoke truncate, references, trigger on sacolas from authenticated;
+grant select, delete on sacolas to authenticated;
+grant all on sacolas to service_role;
+
+notify pgrst, 'reload schema';

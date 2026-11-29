@@ -8,6 +8,7 @@
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const digits = (s) => String(s || '').replace(/\D/g, '');
     const pedido = opts.pedido || '';
+    const peca = pedido ? '' : String(opts.peca || '').slice(0, 120); // "CÓDIGO · Nome", quando vem da ficha da peça
     const H = opts.titulo || 'h1';
     const FORM_KEY = 'lauSemijoiasCliente';
     const salvo = (() => { try { return JSON.parse(localStorage.getItem(FORM_KEY)) || {}; } catch { return {}; } })();
@@ -36,6 +37,7 @@
         ${pedido ? '<p class="ag-num">Retirada do pedido</p>' : ''}
         <${H} class="ag-tit" id="agendaTitulo">${pedido ? 'Agendar a retirada' : 'Agendar visita'}</${H}>
         <p class="ag-lead">${pedido ? 'Escolha quando vai buscar suas peças com a Lau, em Brumadinho.' : 'Venha ver as peças de perto com a Lau, em Brumadinho.'} Cada visita dura 1 hora. O endereço chega pelo WhatsApp.</p>
+        ${peca ? `<div class="box ag-peca">A Lau separa para você ver: <b>${esc(peca)}</b><br><small>A visita não reserva a peça. Ela continua à venda na loja até alguém comprar.</small></div>` : ''}
         <h3 class="ag-sec">Dia</h3>
         <div class="days" role="group" aria-label="Dias disponíveis">${S.dias.map(d => `<button type="button" class="day" data-dia="${d.dia}" aria-pressed="${d.dia === S.dia}"><small>${semana(d.dia)}</small><b>${diaMes(d.dia)}</b></button>`).join('')}</div>
         <h3 class="ag-sec">Horário</h3>
@@ -57,7 +59,7 @@
       S.enviando = true; render();
       try {
         const inicio = `${S.dia}T${S.hora}:00-03:00`;
-        const r = await fetch(`${CFG.apiBase || '/api'}/agenda`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ inicio, nome: S.nome.trim(), whatsapp: digits(S.whatsapp), email: S.email.trim(), pedido }) });
+        const r = await fetch(`${CFG.apiBase || '/api'}/agenda`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ inicio, nome: S.nome.trim(), whatsapp: digits(S.whatsapp), email: S.email.trim(), pedido, peca }) });
         const d = await r.json().catch(() => ({}));
         if (!r.ok) {
           if (Array.isArray(d.dias)) { S.dias = d.dias; S.hora = null; }
@@ -72,11 +74,11 @@
 
     function confirmado() {
       const quando = `${extenso(S.dia)}, às ${horaTxt(S.hora)}`;
-      const msg = `Olá, Lau! Marquei uma ${pedido ? 'retirada do meu pedido' : 'visita'} para ${quando}. Sou ${S.nome.trim()}. Pode me mandar o endereço?`;
+      const msg = `Olá, Lau! Marquei uma ${pedido ? 'retirada do meu pedido' : 'visita'} para ${quando}.${peca ? ` Quero ver a peça ${peca}.` : ''} Sou ${S.nome.trim()}. Pode me mandar o endereço?`;
       const link = `https://wa.me/${digits(CFG.whatsapp)}?text=${encodeURIComponent(msg)}`;
       out.innerHTML = `
         <${H} class="ag-tit">Horário reservado</${H}>
-        <div class="box"><b>${esc(quando)}</b><br>${pedido ? 'Retirada do pedido' : 'Visita'} com a Lau, em Brumadinho.</div>
+        <div class="box"><b>${esc(quando)}</b><br>${pedido ? 'Retirada do pedido' : 'Visita'} com a Lau, em Brumadinho.${peca ? `<br>Peça: ${esc(peca)}` : ''}</div>
         <p class="ag-lead">Falta um passo: envie a mensagem para a Lau no WhatsApp. Ela responde com o endereço.</p>
         <a class="btn" href="${link}" target="_blank" rel="noopener">Enviar mensagem para a Lau</a>
         ${opts.voltar ? `<button type="button" class="btn ghost" data-voltar>Voltar para a loja</button>` : '<a class="btn ghost" href="/">Voltar para a loja</a>'}`;

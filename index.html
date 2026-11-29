@@ -20,6 +20,8 @@
   <meta property="og:image:alt" content="Marca LauSemijoias ao lado de uma modelo usando brinco e colar de prata">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://www.lausemijoias.com.br/img/lausemijoias-link.jpg">
+  <link rel="canonical" href="https://www.lausemijoias.com.br/">
+  <script type="application/ld+json" id="ldLoja">{"@context":"https://schema.org","@type":"JewelryStore","name":"LauSemijoias","url":"https://www.lausemijoias.com.br/","logo":"https://www.lausemijoias.com.br/img/app-512.png","image":"https://www.lausemijoias.com.br/img/lausemijoias-link.jpg","description":"Prata 925 e semijoias escolhidas pela Lau, em Brumadinho (MG). Entrega em Brumadinho e envio pelos Correios para todo o Brasil.","telephone":"+55 31 99943-1468","email":"contatolausemi@gmail.com","address":{"@type":"PostalAddress","addressLocality":"Brumadinho","addressRegion":"MG","addressCountry":"BR"},"areaServed":"BR","priceRange":"R$","paymentAccepted":"Pix, cartão de crédito","sameAs":["https://www.instagram.com/lausemijoias_/"]}</script>
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -242,6 +244,21 @@
     .detail-info .desc { opacity: .88; line-height: 1.7; max-width: 46ch; }
     .detail-info .price { font-size: 28px; font-weight: 600; color: var(--gold-l); margin-top: 10px; }
     .detail-info .inst { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
+    /* Peças vendidas, aviso de peças parecidas e compartilhar */
+    .piece.sold .case img, .piece.sold .case .art { opacity: .42; filter: grayscale(.7); }
+    .badge.vendida { background: transparent; color: var(--gold-l); border: 1px solid var(--gold-d); }
+    .piece.sold .label .price { color: var(--muted); font-weight: 500; }
+    .avise { border: 1px solid var(--rule); padding: 16px; margin-top: 4px; background: linear-gradient(180deg, rgba(201, 168, 76, .06), transparent 80%); }
+    .avise-tit { font-family: var(--serif); font-size: 18px; color: var(--gold-l); margin-bottom: 10px; }
+    .avise-row { display: flex; gap: 8px; }
+    .avise-row input { flex: 1; min-width: 0; background: var(--velvet); border: 1px solid var(--rule); color: var(--ivory); padding: 12px 14px; font: inherit; font-size: 15px; }
+    .avise-row input:focus { outline: none; border-color: var(--gold); }
+    .avise-row input[aria-invalid="true"] { border-color: var(--err); }
+    .avise-row .btn { padding: 0 20px; border: 0; cursor: pointer; font-family: inherit; }
+    .avise .notice { margin: 0; color: var(--ivory); }
+    .avise .err { color: var(--err); font-size: 13px; margin-top: 6px; }
+    .share { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; color: var(--gold-l); font: inherit; font-size: 14px; cursor: pointer; padding: 6px 0; text-decoration: underline; text-underline-offset: 3px; }
+    .share svg { width: 17px; height: 17px; }
     .detail-info ul { list-style: none; border-top: 1px solid var(--rule-soft); margin-top: 16px; padding-top: 16px; display: grid; gap: 8px; font-size: 14px; color: var(--muted); }
 
     .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); background: var(--ivory); color: var(--velvet); font-weight: 500; font-size: 14px; padding: 12px 20px; z-index: 90; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
@@ -657,18 +674,19 @@
         if (voltarFoco && voltarFoco.focus) voltarFoco.focus();
       }
       var guia = document.getElementById('medir-anel'), agenda = document.getElementById('agendar');
-      function abrirAgenda() {
+      function abrirAgenda(peca) {
         if (aberta) return;
         // Monta de novo a cada abertura: horários sempre atualizados e formulário limpo depois de uma marcação.
         var caixa = agenda.querySelector('[data-agenda]'), nova = caixa.cloneNode(false);
         caixa.replaceWith(nova);
-        window.lauAgenda(nova, { titulo: 'h2', voltar: fechar });
+        window.lauAgenda(nova, { titulo: 'h2', voltar: fechar, peca: peca || '' });
         abrir(agenda);
       }
       document.addEventListener('click', function (e) {
         if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
         if (e.target.closest('a[href="#medir-anel"]')) { e.preventDefault(); fechar(); abrir(guia); return; }
-        if (e.target.closest('a[data-agendar]') && window.lauAgenda) { e.preventDefault(); fechar(); abrirAgenda(); return; }
+        var ag = e.target.closest('[data-agendar]');
+        if (ag && window.lauAgenda) { e.preventDefault(); fechar(); abrirAgenda(ag.getAttribute('data-peca')); return; }
         if (e.target.closest('[data-fechar-guia]') || (aberta && e.target === aberta)) fechar();
       });
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fechar(); });

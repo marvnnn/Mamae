@@ -148,7 +148,7 @@ function montarLembrete(v) {
   const nome = primeiroNome(v.nome);
   const wa = `https://wa.me/${LOJA_WHATSAPP}?text=${encodeURIComponent(`Olá, Lau! Tenho uma ${oque} amanhã (${quando}), às ${hora}. Pode me mandar o endereço?`)}`;
   const assunto = `Lembrete: sua ${oque} é amanhã, às ${hora} · LauSemijoias`;
-  const corpo = `Passando para lembrar da sua ${oque} com a Lau, em Brumadinho: amanhã, ${quando}, às ${hora}.`;
+  const corpo = `Passando para lembrar da sua ${oque} com a Lau, em Brumadinho: amanhã, ${quando}, às ${hora}.${v.peca ? ` A Lau vai separar a peça ${v.peca} para você ver (se ela não tiver sido vendida até lá).` : ''}`;
   const dica = 'Ainda não tem o endereço, ou precisa mudar o horário? Fale com a Lau pelo WhatsApp.';
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(assunto)}</title></head>
 <body style="margin:0;padding:0;background:${PRETO}">
@@ -215,4 +215,75 @@ function montarConviteAvaliacao(p, siteUrl) {
   return { assunto, html, texto };
 }
 
-module.exports = { montarEmail, enviarEmail, notificarCliente, montarLembrete, montarConviteAvaliacao };
+// Moldura preta e dourada dos e-mails novos (aviso de peça nova e sacola esquecida).
+function moldura(assunto, miolo, rodape) {
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(assunto)}</title></head>
+<body style="margin:0;padding:0;background:${PRETO}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PRETO}"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#141414;border:1px solid #2a2a2a;font-family:Georgia,'Times New Roman',serif">
+  <tr><td style="padding:28px 28px 8px;text-align:center;border-bottom:1px solid ${OURO}">
+    <div style="color:${OURO};font-size:26px;letter-spacing:2px">LauSemijoias</div>
+    <div style="color:#8d8577;font-size:12px;letter-spacing:3px;padding:6px 0 18px">PRATA 925 · SEMIJOIAS</div>
+  </td></tr>
+  <tr><td style="padding:28px">${miolo}</td></tr>
+  <tr><td style="padding:18px 28px;border-top:1px solid #2a2a2a;color:#6f685d;font-size:12px;text-align:center;line-height:1.6">
+    LauSemijoias · Brumadinho (MG)<br>${esc(rodape)}
+  </td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+}
+
+// Cartões das peças (foto, nome, preço), cada um com link para a peça na loja.
+function cartoesPecas(pecas, link) {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${pecas.map(p => `<tr>
+      <td width="76" style="padding:10px 12px 10px 0;border-bottom:1px solid #2a2a2a;vertical-align:middle">${(p.fotos || [])[0]
+        ? `<a href="${esc(link(p))}"><img src="${esc(p.fotos[0])}" width="64" height="64" alt="" style="display:block;width:64px;height:64px;object-fit:cover;border:1px solid #2a2a2a"></a>`
+        : `<div style="width:64px;height:64px;border:1px solid #2a2a2a"></div>`}</td>
+      <td style="padding:10px 0;border-bottom:1px solid #2a2a2a;vertical-align:middle"><a href="${esc(link(p))}" style="color:#f3efe6;font-size:15px;text-decoration:none">${esc(p.nome)}</a><br><span style="color:#8d8577;font-size:12px">Cód. ${esc(p.codigo)}</span></td>
+      <td style="padding:10px 0;border-bottom:1px solid #2a2a2a;color:${OURO};font-size:15px;text-align:right;white-space:nowrap;vertical-align:middle">${brl(p.preco)}</td>
+    </tr>`).join('')}</table>`;
+}
+
+const botao = (href, texto) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px auto 0"><tr><td style="background:${OURO};border-radius:2px">
+      <a href="${esc(href)}" style="display:inline-block;padding:14px 26px;color:${PRETO};font-family:Arial,sans-serif;font-size:14px;font-weight:bold;text-decoration:none">${esc(texto)}</a>
+    </td></tr></table>`;
+
+// "Me avise de peças parecidas": chegou peça nova do tipo que a cliente pediu. Enviado uma vez (api/lembretes.js).
+function montarAvisoPeca(pecas, siteUrl) {
+  const base = String(siteUrl || 'https://www.lausemijoias.com.br').replace(/\/$/, '');
+  const link = (p) => `${base}/peca/${encodeURIComponent(p.codigo)}`;
+  const assunto = pecas.length === 1 ? `Chegou: ${pecas[0].nome} · LauSemijoias` : `Chegaram ${pecas.length} peças novas para você · LauSemijoias`;
+  const corpo = 'Você pediu para a gente avisar quando chegasse uma peça parecida com a que já tinha sido vendida. A Lau acabou de cadastrar:';
+  const fim = 'Cada peça é única: quando alguém compra, ela sai da vitrine. Este é o único aviso que você recebe sobre esse pedido.';
+  const miolo = `
+    <p style="margin:0 0 18px;color:#d6cfc2;font-size:15px;line-height:1.6">${esc(corpo)}</p>
+    ${cartoesPecas(pecas, link)}
+    ${botao(pecas.length === 1 ? link(pecas[0]) : `${base}/#colecao`, pecas.length === 1 ? 'Ver a peça' : 'Ver as peças')}
+    <p style="margin:22px 0 0;color:#8d8577;font-size:13px;line-height:1.6;text-align:center">${esc(fim)}</p>`;
+  const html = moldura(assunto, miolo, `Dúvidas? Responda este e-mail ou escreva para ${EMAIL_RESPOSTA}`);
+  const texto = ['LauSemijoias', '', corpo, '', ...pecas.map(p => `- ${p.nome} (cód. ${p.codigo}): ${brl(p.preco)} · ${link(p)}`), '', fim].join('\n');
+  return { assunto, html, texto };
+}
+
+// Sacola esquecida: a cliente digitou o e-mail na finalização e não pagou. Enviado uma vez (api/lembretes.js).
+function montarLembreteSacola(sacola, pecas, siteUrl) {
+  const base = String(siteUrl || 'https://www.lausemijoias.com.br').replace(/\/$/, '');
+  const voltar = `${base}/#sacola=${pecas.map(p => p.id).join(',')}`;
+  const link = (p) => `${base}/peca/${encodeURIComponent(p.codigo)}`;
+  const nome = primeiroNome(sacola.nome);
+  const assunto = pecas.length === 1 ? `${pecas[0].nome} ainda está esperando por você · LauSemijoias` : 'Suas peças ainda estão na sacola · LauSemijoias';
+  const corpo = `${pecas.length === 1 ? 'A peça que você escolheu ainda está' : 'As peças que você escolheu ainda estão'} à venda, mas a sacola não reserva: cada peça é única e sai da vitrine quando alguém compra.`;
+  const fim = 'Este é o único lembrete que mandamos sobre esta sacola.';
+  const miolo = `
+    <p style="margin:0 0 12px;color:#f3efe6;font-size:16px">${nome ? `Olá, ${esc(nome)}!` : 'Olá!'}</p>
+    <p style="margin:0 0 18px;color:#d6cfc2;font-size:15px;line-height:1.6">${esc(corpo)}</p>
+    ${cartoesPecas(pecas, link)}
+    ${botao(voltar, 'Voltar para a sacola')}
+    <p style="margin:22px 0 0;color:#8d8577;font-size:13px;line-height:1.6;text-align:center">${esc(fim)}</p>`;
+  const html = moldura(assunto, miolo, `Ficou alguma dúvida? Responda este e-mail ou escreva para ${EMAIL_RESPOSTA}`);
+  const texto = ['LauSemijoias', '', nome ? `Olá, ${nome}!` : 'Olá!', corpo, '', ...pecas.map(p => `- ${p.nome} (cód. ${p.codigo}): ${brl(p.preco)}`), '', `Voltar para a sacola: ${voltar}`, '', fim].join('\n');
+  return { assunto, html, texto };
+}
+
+module.exports = { montarEmail, enviarEmail, notificarCliente, montarLembrete, montarConviteAvaliacao, montarAvisoPeca, montarLembreteSacola };

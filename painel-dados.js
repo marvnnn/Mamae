@@ -187,6 +187,8 @@
       async listarAvaliacoes() { return []; },
       async aprovarAvaliacao() {},
       async listarCupons() { return []; },
+      async listarAvisosPeca() { return []; },
+      async apagarAvisoPeca() {},
       async lerPixDesconto() { return 0; },
       async salvarPixDesconto() { throw new Error('Cupons e Pix precisam do servidor (Supabase).'); },
       async criarCupom() { throw new Error('Cupons e Pix precisam do servidor (Supabase).'); },
@@ -337,6 +339,12 @@
       async listarAvaliacoes() { return ok(sb.from('avaliacoes').select('*, pedidos(numero)').order('criado_em', { ascending: false }).limit(60)); },
       async aprovarAvaliacao(id, aprovada) { await ok(sb.from('avaliacoes').update({ aprovada }).eq('id', id)); },
       async listarCupons() { return ok(sb.from('cupons').select('*').order('criado_em', { ascending: false })); },
+      // Clientes que pediram aviso de peças parecidas (ainda não avisadas). Sem a tabela no banco, a lista fica vazia.
+      async listarAvisosPeca() {
+        try { return await ok(sb.from('avisos_peca').select('*').is('avisado_em', null).order('criado_em', { ascending: false }).limit(200)); }
+        catch { return []; }
+      },
+      async apagarAvisoPeca(id) { await ok(sb.from('avisos_peca').delete().eq('id', id)); },
       async criarCupom(c) { await ok(sb.from('cupons').insert(c)); },
       async ligarCupom(codigo, ativo) { await ok(sb.from('cupons').update({ ativo }).eq('codigo', codigo)); },
       async apagarCupom(codigo) { await ok(sb.from('cupons').delete().eq('codigo', codigo)); },

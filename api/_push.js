@@ -61,7 +61,7 @@ function montarAviso(a) {
   const hora = d.toLocaleTimeString('pt-BR', { ...SP, hour: '2-digit', minute: '2-digit' }).replace(':00', 'h');
   return {
     titulo: a.pedidoNumero ? `📅 Retirada marcada` : `📅 Visita marcada`,
-    corpo: `${dia}, às ${hora} · ${a.nome}${a.pedidoNumero ? ` · pedido nº ${a.pedidoNumero}` : ''}. Toque para ver na Agenda.`,
+    corpo: `${dia}, às ${hora} · ${a.nome}${a.pedidoNumero ? ` · pedido nº ${a.pedidoNumero}` : ''}${a.peca ? ` · quer ver ${a.peca}` : ''}. Toque para ver na Agenda.`,
     url: '/painel.html#agenda',
   };
 }

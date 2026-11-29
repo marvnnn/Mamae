@@ -24,3 +24,5 @@
 .agenda .notice.warn { border-color: #a8573f; color: #f0b8a4; }
 .agenda .box { border: 1px solid var(--rule); padding: 20px; margin: 24px 0; }
 .agenda .box b { color: var(--gold-l); }
+.agenda .ag-peca { margin: 16px 0 0; padding: 14px 16px; }
+.agenda .ag-peca small { color: var(--muted); font-size: 13px; }

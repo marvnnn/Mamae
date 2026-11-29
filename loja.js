@@ -50,7 +50,7 @@
     if (!r.ok) throw new Error('catálogo indisponível');
     return (await r.json()).map(p => ({
       id: p.id, code: p.codigo, name: p.nome, type: p.tipo, material: p.material,
-      description: p.descricao || '', sellPrice: Number(p.preco), createdAt: p.criado_em, fotos: p.fotos || [],
+      description: p.descricao || '', sellPrice: Number(p.preco), createdAt: p.criado_em, fotos: p.fotos || [], sold: !!p.vendida,
     }));
   }
 
@@ -85,7 +85,7 @@
     }
     products = items;
     try { bag = JSON.parse(localStorage.getItem(BAG_KEY) || '[]'); } catch { bag = []; }
-    bag = bag.filter(id => products.some(p => p.id === id));
+    bag = bag.filter(id => products.some(p => p.id === id && !p.sold));
     saveBag();
 
     if (CFG.whatsapp) {
@@ -119,7 +119,7 @@
     const l = products.filter(p => (view.type === 'Todas' || p.type === view.type) &&
       (!q || norm(p.name).includes(q) || norm(p.code).includes(q) || norm(p.description).includes(q)));
     const s = { recent: (a, b) => String(b.createdAt).localeCompare(String(a.createdAt)), 'price-asc': (a, b) => a.sellPrice - b.sellPrice, 'price-desc': (a, b) => b.sellPrice - a.sellPrice };
-    return l.sort(s[view.sort]);
+    return l.sort((a, b) => (a.sold - b.sold) || s[view.sort](a, b));
   }
 
   function inst(v) {
@@ -127,11 +127,16 @@
     return pixPct ? `${money(Math.round(v * (100 - pixPct)) / 100)} no Pix ou ${parc}` : (v >= 30 ? `ou ${parc}` : 'no Pix ou no cartão');
   }
 
+  // "um brinco", "uma pulseira": usado no aviso de peças parecidas.
+  const fem = (t) => ['Pulseira'].includes(t);
+  const artigo = (t) => `${fem(t) ? 'uma' : 'um'} ${String(t || 'peça').toLowerCase()}`;
+  const avisoFeito = {};
+
   // Peça cadastrada nos últimos 21 dias ganha o selo "Novo".
   const isNew = (p) => p.createdAt && (Date.now() - new Date(p.createdAt).getTime()) < 21 * 864e5;
 
   function renderCount(n) {
-    const total = products.length;
+    const total = products.filter(p => !p.sold).length;
     $('collectionCount').textContent = !total ? 'Novas peças em breve.'
       : n === total ? `${total} ${total === 1 ? 'peça disponível' : 'peças disponíveis'}. Cada uma é única.`
       : `${n} de ${total} peças`;
@@ -139,7 +144,7 @@
 
   function renderGrid() {
     const l = list();
-    renderCount(l.length);
+    renderCount(l.filter(p => !p.sold).length);
     if (!products.length) {
       $('grid').innerHTML = `<div class="empty"><h3>A coleção está sendo fotografada</h3><p>As peças aparecem aqui em breve. Enquanto isso, fale com a Lau pelo WhatsApp para ver o que está disponível.</p></div>`;
       return;
@@ -150,6 +155,19 @@
     }
     $('grid').innerHTML = l.map(p => {
       const has = bag.includes(p.id);
+      if (p.sold) return `<article class="piece sold">
+        <div class="case">
+          <button class="open" data-open="${esc(p.id)}" aria-label="Ver detalhes: ${esc(p.name)} (vendida)"></button>
+          ${photo(p)}
+          <span class="badge vendida">Vendida</span>
+        </div>
+        <div class="label">
+          <h3><button data-open="${esc(p.id)}">${esc(p.name)}</button></h3>
+          <p class="mat">${esc(p.material)}</p>
+          <p class="price">Vendida</p>
+          <p class="inst">Quer uma parecida? Toque para pedir aviso.</p>
+        </div>
+      </article>`;
       return `<article class="piece">
         <div class="case">
           <button class="open" data-open="${esc(p.id)}" aria-label="Ver detalhes: ${esc(p.name)}"></button>
@@ -185,13 +203,25 @@
         <h2 id="detailTitle">${esc(p.name)}</h2>
         <span class="mat">${esc(p.type)} em ${esc(p.material)}</span>
         ${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}
+        ${p.sold ? `
+        <span class="price">Vendida</span>
+        <span class="inst">Esta peça já encontrou dona. Como cada peça é única, ela não volta para a vitrine.</span>
+        <form class="avise" data-avise="${esc(p.id)}" novalidate>
+          <p class="avise-tit">Me avise quando chegar ${esc(artigo(p.type))} parecid${fem(p.type) ? 'a' : 'o'}</p>
+          ${avisoFeito[p.id] ? `<p class="notice">Combinado! Quando a Lau cadastrar ${esc(artigo(p.type))} nov${fem(p.type) ? 'a' : 'o'}, você recebe um e-mail (uma vez só).</p>` : `
+          <div class="avise-row"><label class="sr-only" for="aviseEmail">Seu e-mail</label><input id="aviseEmail" type="email" autocomplete="email" placeholder="Seu e-mail" value="${esc(cliente.email || '')}" required><button class="btn" type="submit">Avisar</button></div>
+          <p class="hint">Mandamos um e-mail só, quando entrar ${esc(artigo(p.type))} nov${fem(p.type) ? 'a' : 'o'}. Veja a <a href="/privacidade" target="_blank">política de privacidade</a>.</p>`}
+        </form>` : `
         <span class="price">${money(p.sellPrice)}</span>
         <span class="inst">${inst(p.sellPrice)}</span>
         ${/anel/i.test(p.type || '') ? `<a class="medir" href="#medir-anel" data-medir>Não sabe o seu aro? Veja como medir em casa</a>` : ''}
         <button class="btn ${has ? 'ghost' : ''}" data-add="${esc(p.id)}">${has ? 'Tirar da sacola' : 'Pôr na sacola'}</button>
+        <button class="btn ghost" type="button" data-agendar data-peca="${esc(`${p.code} · ${p.name}`)}" aria-haspopup="dialog">Quero ver de perto</button>`}
+        <button class="share" type="button" data-share="${esc(p.code || p.id)}" data-nome="${esc(p.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>Compartilhar</button>
         <ul>
-          <li>Peça única: depois de vendida, sai da vitrine.</li>
-          <li>Para reservar, é preciso comprar. A peça só fica guardada para você depois do pagamento.</li>
+          <li>Peça única: depois de vendida, não volta para a vitrine.</li>
+          ${p.sold ? '' : `<li>Para reservar, é preciso comprar. A peça só fica guardada para você depois do pagamento.</li>
+          <li>Quer ver antes? Marque uma visita com a Lau em ${esc(LOCAL.nome)}. A visita não reserva a peça.</li>`}
           <li>Entrega em ${esc(LOCAL.nome)} ${LOCAL.taxa ? `por ${money(LOCAL.taxa)}` : 'grátis'} ou Correios para o Brasil todo.</li>
         </ul>
       </div>`;
@@ -204,6 +234,17 @@
   }
 
   function openFromHash() {
+    const sac = location.hash.match(/^#sacola=([\w,-]+)$/);
+    if (sac) {
+      // Link do e-mail "esqueceu algo na sacola?": devolve as peças que ainda estão à venda.
+      const ids = sac[1].split(',').filter(id => products.some(p => p.id === id && !p.sold));
+      history.replaceState(null, '', location.pathname + location.search);
+      bag = [...new Set([...bag, ...ids])];
+      saveBag(); renderGrid(); renderBagCount();
+      if (bag.length) openSheet();
+      else toast('As peças da sua sacola já foram vendidas. Veja as novidades da coleção.');
+      return;
+    }
     const m = location.hash.match(/^#peca-(.+)$/);
     if (!m) return;
     const key = decodeURIComponent(m[1]);
@@ -218,7 +259,7 @@
 
   function toggle(id) {
     const p = products.find(x => x.id === id);
-    if (!p) return;
+    if (!p || (p.sold && !bag.includes(id))) return;
     if (bag.includes(id)) { bag = bag.filter(x => x !== id); toast(`${p.name} saiu da sacola`); }
     else { bag.push(id); toast(`${p.name} está na sacola`); }
     saveBag();
@@ -356,7 +397,7 @@
         <div class="field"><label for="whats">WhatsApp</label><input id="whats" type="tel" inputmode="tel" autocomplete="tel" placeholder="(31) 99999-9999" value="${esc(cliente.whatsapp || '')}">
           <p class="hint">A Lau usa esse número para combinar a entrega.</p></div>
         <div class="field"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" value="${esc(cliente.email || '')}">
-          <p class="hint">Para o comprovante e o código de rastreio.</p></div>
+          <p class="hint">Para o comprovante e o código de rastreio. Se você não terminar a compra, mandamos um lembrete da sacola por e-mail (uma vez só).</p></div>
         ${pagaOnline() ? `<fieldset class="pagto"><legend>Forma de pagamento</legend>
           <label class="opt-pag"><input type="radio" name="pag" value="pix" ${checkout.pag === 'pix' ? 'checked' : ''}><span><b>Pix${pixPct ? ` · ${pixPct}% de desconto` : ''}</b><small>Aprovação na hora</small></span></label>
           <label class="opt-pag"><input type="radio" name="pag" value="cartao" ${checkout.pag === 'cartao' ? 'checked' : ''}><span><b>Cartão de crédito</b><small>Em até ${PARC}x sem juros</small></span></label>
@@ -377,7 +418,9 @@
         cliente[k === 'whats' ? 'whatsapp' : k] = e.target.value;
         localStorage.setItem(FORM_KEY, JSON.stringify(cliente));
         e.target.removeAttribute('aria-invalid');
+        guardarSacola();
       }));
+      guardarSacola();
       $('payBtn').addEventListener('click', pay);
       document.querySelectorAll('input[name="pag"]').forEach(r => r.addEventListener('change', () => { checkout.pag = r.value; renderSheet(); }));
       if ($('cupomIn')) {
@@ -448,6 +491,58 @@
     checkout.cupomBusy = false; renderSheet();
   }
 
+  // ---------- Sacola esquecida ----------
+  // Com o e-mail digitado, a sacola fica guardada no servidor: se a compra não for concluída,
+  // a tarefa diária (api/lembretes.js) manda um lembrete só, com as peças que ainda estão à venda.
+  let sacolaTimer = null, sacolaEnviada = '';
+  function guardarSacola() {
+    clearTimeout(sacolaTimer);
+    sacolaTimer = setTimeout(() => {
+      const email = String(cliente.email || '').trim().toLowerCase();
+      if (!online() || !bag.length || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+      const chave = `${email}|${bag.join(',')}`;
+      if (chave === sacolaEnviada) return;
+      sacolaEnviada = chave;
+      fetch(`${CFG.apiBase}/interesse`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+        body: JSON.stringify({ tipo: 'sacola', email, nome: String(cliente.nome || '').trim(), itens: bag.slice() }) }).catch(() => { sacolaEnviada = ''; });
+    }, 1200);
+  }
+
+  // ---------- Me avise de peças parecidas ----------
+  async function pedirAviso(form) {
+    const input = form.querySelector('input[type=email]');
+    const email = String(input.value || '').trim();
+    form.querySelectorAll('.err').forEach(e => e.remove());
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      input.setAttribute('aria-invalid', 'true');
+      input.closest('.avise-row').insertAdjacentHTML('afterend', '<p class="err">Confira o e-mail.</p>');
+      input.focus(); return;
+    }
+    const btn = form.querySelector('button'); btn.disabled = true; btn.textContent = '…';
+    try {
+      const r = await fetch(`${CFG.apiBase}/interesse`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo: 'aviso', email, peca: form.dataset.avise }) });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).erro || 'Não foi possível guardar agora.');
+      cliente.email = email; localStorage.setItem(FORM_KEY, JSON.stringify(cliente));
+      avisoFeito[form.dataset.avise] = true;
+      openDetail(form.dataset.avise);
+    } catch (e) {
+      btn.disabled = false; btn.textContent = 'Avisar';
+      input.closest('.avise-row').insertAdjacentHTML('afterend', `<p class="err">${esc(e.message)}</p>`);
+    }
+  }
+
+  // ---------- Compartilhar ----------
+  // O link /peca/CODIGO mostra a foto, o nome e o preço da peça na prévia do WhatsApp e do Instagram (api/peca.js).
+  async function compartilhar(b) {
+    const url = `${location.origin}/peca/${encodeURIComponent(b.dataset.share)}`;
+    if (navigator.share) {
+      try { await navigator.share({ title: `${b.dataset.nome} · LauSemijoias`, url }); } catch { /* a cliente fechou */ }
+      return;
+    }
+    try { await navigator.clipboard.writeText(url); toast('Link da peça copiado'); }
+    catch { window.prompt('Copie o link da peça:', url); }
+  }
+
   // ---------- Pagamento ----------
   function validate() {
     const bad = [];
@@ -512,7 +607,7 @@
         // Alguém comprou a peça antes: tira da sacola e avisa.
         const gone = products.filter(p => d.indisponiveis.includes(p.id)).map(p => p.name);
         bag = bag.filter(id => !d.indisponiveis.includes(id));
-        products = products.filter(p => !d.indisponiveis.includes(p.id));
+        products.forEach(p => { if (d.indisponiveis.includes(p.id)) p.sold = true; });
         saveBag(); renderGrid(); renderBagCount();
         checkout.paying = false; checkout.step = 'bag';
         renderSheet();
@@ -556,7 +651,9 @@
   }
 
   document.addEventListener('click', (e) => {
-    if (e.target.closest('[data-medir]')) { closeAll(); return; } // fecha a ficha e segue para o guia de medida
+    if (e.target.closest('[data-medir],[data-agendar]')) { closeAll(); return; } // fecha a ficha e segue para o guia de medida ou a agenda
+    const sh = e.target.closest('[data-share]');
+    if (sh) { compartilhar(sh); return; }
     const t = e.target.closest('[data-type],[data-add],[data-open],[data-close],[data-step],[data-thumb],input[name="ship"]');
     if (!t) return;
     if (t.dataset.type) { view.type = t.dataset.type; renderTabs(); renderGrid(); }
@@ -567,6 +664,7 @@
     else if ('close' in t.dataset) closeAll();
     else if (t.name === 'ship') { checkout.ship = checkout.opts.find(o => o.id === t.value); renderSheet(); }
   });
+  document.addEventListener('submit', (e) => { const f = e.target.closest('[data-avise]'); if (f) { e.preventDefault(); pedirAviso(f); } });
   $('scrim').addEventListener('click', closeAll);
   $('detail').addEventListener('click', (e) => { if (e.target.id === 'detail') closeAll(); });
   $('openBag').addEventListener('click', openSheet);
