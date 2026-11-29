@@ -150,7 +150,21 @@
     .label .inst { font-size: 13px; color: var(--muted); }
     /* Promoções: selo com a porcentagem e o preço cheio riscado */
     .promos[hidden], .nav a[hidden] { display: none; }
-    .promos .col-head { margin-bottom: 40px; }
+    .promos .col-head { margin-bottom: 40px; flex-wrap: nowrap; }
+    /* Carrossel: uma fileira só, 4 peças por vez no computador, a próxima aparecendo pela metade no celular */
+    .trilho { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 3 * 28px) / 4); gap: 28px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; overscroll-behavior-x: contain; }
+    .trilho::-webkit-scrollbar { display: none; }
+    .trilho > .piece { scroll-snap-align: start; }
+    .trilho:focus-visible { outline-offset: 6px; }
+    @media (max-width: 1100px) { .trilho { grid-auto-columns: calc((100% - 2 * 28px) / 3); } }
+    @media (max-width: 760px) { .trilho { grid-auto-columns: 62%; gap: 18px; } }
+    .setas { display: flex; gap: 10px; flex-shrink: 0; }
+    .setas[hidden] { display: none; }
+    .seta { width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--rule); color: var(--gold-l); display: inline-flex; align-items: center; justify-content: center; transition: border-color .2s, background .2s, opacity .2s; }
+    .seta svg { width: 20px; height: 20px; }
+    .seta:hover:not(:disabled) { border-color: var(--gold); background: rgba(201, 168, 76, .08); }
+    .seta:disabled { opacity: .3; cursor: default; }
+    @media (max-width: 900px) { .promos .col-head { display: flex; align-items: flex-end; gap: 16px; } .seta { width: 40px; height: 40px; } }
     .promos .kicker { display: block; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); margin-bottom: 10px; }
     .badge.promo { background: var(--sheen); color: var(--velvet); font-weight: 700; letter-spacing: .02em; }
     .price .was, .detail-info .price .was { color: var(--muted); font-weight: 400; font-size: .82em; text-decoration-color: var(--gold-d); margin-right: 4px; }
@@ -518,8 +532,12 @@
             <h2 id="promoTitulo">Promoções</h2>
             <p id="promoCount"></p>
           </div>
+          <div class="setas" id="promoSetas">
+            <button type="button" class="seta" id="promoAnt" aria-label="Peças anteriores" aria-controls="promoGrid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <button type="button" class="seta" id="promoProx" aria-label="Próximas peças" aria-controls="promoGrid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          </div>
         </div>
-        <div class="grid" id="promoGrid"></div>
+        <div class="trilho" id="promoGrid" tabindex="0" aria-label="Peças em promoção (role para o lado)"></div>
       </div>
     </section>
 

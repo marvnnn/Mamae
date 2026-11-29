@@ -175,7 +175,18 @@
     if (!l.length) return;
     $('promoCount').textContent = `${l.length} ${l.length === 1 ? 'peça' : 'peças'} com desconto. Cada uma é única: quando é vendida, sai da vitrine.`;
     $('promoGrid').innerHTML = l.map(card).join('');
+    setasPromo();
   }
+
+  // Setas do carrossel de promoções: somem quando tudo cabe na tela e apagam no começo e no fim.
+  function setasPromo() {
+    const t = $('promoGrid'), max = t.scrollWidth - t.clientWidth;
+    $('promoSetas').hidden = max <= 2;
+    $('promoAnt').disabled = t.scrollLeft <= 2;
+    $('promoProx').disabled = t.scrollLeft >= max - 2;
+  }
+  // Passa uma "tela" de peças por vez (o encaixe alinha no começo do cartão).
+  const passarPromo = (dir) => { const t = $('promoGrid'); t.scrollBy({ left: dir * t.clientWidth * 0.9, behavior: 'smooth' }); };
 
   function card(p) {
       const has = bag.includes(p.id);
@@ -692,6 +703,11 @@
   $('scrim').addEventListener('click', closeAll);
   $('detail').addEventListener('click', (e) => { if (e.target.id === 'detail') closeAll(); });
   $('openBag').addEventListener('click', openSheet);
+  $('promoAnt').addEventListener('click', () => passarPromo(-1));
+  $('promoProx').addEventListener('click', () => passarPromo(1));
+  $('promoGrid').addEventListener('scroll', () => requestAnimationFrame(setasPromo), { passive: true });
+  $('promoGrid').addEventListener('keydown', (e) => { if (e.target === e.currentTarget && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); passarPromo(e.key === 'ArrowRight' ? 1 : -1); } });
+  window.addEventListener('resize', setasPromo);
   $('search').addEventListener('input', (e) => { view.q = e.target.value; renderGrid(); });
   $('sort').addEventListener('change', (e) => { view.sort = e.target.value; renderGrid(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAll(); });
