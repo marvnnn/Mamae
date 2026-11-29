@@ -74,11 +74,30 @@ async function db(path, { method = 'GET', body, prefer } = {}) {
 }
 const rpc = (fn, args) => db(`rpc/${fn}`, { method: 'POST', body: args });
 
-// Busca as peças pedidas direto do banco: o preço que vale é sempre o daqui.
+// Lê peças já com a promoção aplicada: preco = preço cobrado, preco_cheio = preço sem promoção.
+// Se a coluna promo_pct ainda não existe no banco (migração não rodou), lê sem promoção.
+const comPromo = (p) => {
+  const { precoFinal } = require('./_descontos');
+  const pct = Number(p.promo_pct);
+  const promo = Number.isInteger(pct) && pct >= 1 && pct <= 90 ? pct : null;
+  return { ...p, promo_pct: promo, preco_cheio: Number(p.preco), preco: precoFinal(p.preco, promo) };
+};
+async function lerProdutos(filtro, campos) {
+  let rows;
+  try {
+    rows = await db(`produtos?${filtro}&select=${campos},promo_pct`);
+  } catch (e) {
+    if (!/promo_pct/.test(e.message)) throw e;
+    rows = await db(`produtos?${filtro}&select=${campos}`);
+  }
+  return rows.map(comPromo);
+}
+
+// Busca as peças pedidas direto do banco: o preço que vale é sempre o daqui (já com a promoção).
 async function produtosPorIds(ids) {
   const unique = [...new Set(ids)].filter(isUuid);
   if (!unique.length || unique.length !== ids.length || unique.length > 30) throw new Error('itens inválidos');
-  return db(`produtos?id=in.(${unique.join(',')})&select=id,codigo,nome,material,preco,peso_g,status,reservado_ate`);
+  return lerProdutos(`id=in.(${unique.join(',')})`, 'id,codigo,nome,material,preco,peso_g,status,reservado_ate');
 }
 
 // ---------- CEP ----------
@@ -135,5 +154,5 @@ async function cotarFrete(cep, produtos) {
 
 module.exports = {
   CIDADE_LOCAL, RETIRADA, RESERVA_MINUTOS, PARCELAS_MAX, LOJA_WHATSAPP, EMAIL_RESPOSTA, EMAIL_REMETENTE,
-  env, send, readJson, digits, isUuid, round2, db, rpc, produtosPorIds, cotarFrete, enderecoDoCep,
+  env, send, readJson, digits, isUuid, round2, db, rpc, lerProdutos, comPromo, produtosPorIds, cotarFrete, enderecoDoCep,
 };

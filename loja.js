@@ -48,10 +48,15 @@
       headers: { apikey: CFG.supabaseAnonKey, Authorization: `Bearer ${CFG.supabaseAnonKey}` },
     });
     if (!r.ok) throw new Error('catálogo indisponível');
-    return (await r.json()).map(p => ({
-      id: p.id, code: p.codigo, name: p.nome, type: p.tipo, material: p.material,
-      description: p.descricao || '', sellPrice: Number(p.preco), createdAt: p.criado_em, fotos: p.fotos || [], sold: !!p.vendida,
-    }));
+    return (await r.json()).map(p => {
+      // Promoção sorteada no painel: sellPrice é o preço cobrado (o servidor confere), fullPrice o preço cheio riscado.
+      const pct = Number(p.promo_pct), promo = !p.vendida && Number.isInteger(pct) && pct >= 1 && pct <= 90 && Number(p.preco_promo) > 0;
+      return {
+        id: p.id, code: p.codigo, name: p.nome, type: p.tipo, material: p.material,
+        description: p.descricao || '', sellPrice: promo ? Number(p.preco_promo) : Number(p.preco), fullPrice: Number(p.preco), promoPct: promo ? pct : 0,
+        createdAt: p.criado_em, fotos: p.fotos || [], sold: !!p.vendida,
+      };
+    });
   }
 
   function fromIndexedDB() {
@@ -143,6 +148,7 @@
   }
 
   function renderGrid() {
+    renderPromos(); // a sacola muda o botão dos cartões das duas seções
     const l = list();
     renderCount(l.filter(p => !p.sold).length);
     if (!products.length) {
@@ -153,7 +159,25 @@
       $('grid').innerHTML = `<div class="empty"><h3>Nenhuma peça com esse nome</h3><p>Tente buscar pelo tipo da peça ou pelo código que aparece na etiqueta.</p></div>`;
       return;
     }
-    $('grid').innerHTML = l.map(p => {
+    $('grid').innerHTML = l.map(card).join('');
+  }
+
+  // Preço com o cheio riscado quando a peça está em promoção.
+  const priceHtml = (p) => p.promoPct
+    ? `<s class="was"><span class="sr-only">De </span>${money(p.fullPrice)}</s> <span class="sr-only">por </span>${money(p.sellPrice)}`
+    : money(p.sellPrice);
+
+  // Seção Promoções: some quando não há peça em promoção.
+  function renderPromos() {
+    const l = products.filter(p => p.promoPct && !p.sold).sort((a, b) => b.promoPct - a.promoPct || a.sellPrice - b.sellPrice);
+    $('promocoes').hidden = !l.length;
+    $('navPromo').hidden = !l.length;
+    if (!l.length) return;
+    $('promoCount').textContent = `${l.length} ${l.length === 1 ? 'peça' : 'peças'} com desconto. Cada uma é única: quando é vendida, sai da vitrine.`;
+    $('promoGrid').innerHTML = l.map(card).join('');
+  }
+
+  function card(p) {
       const has = bag.includes(p.id);
       if (p.sold) return `<article class="piece sold">
         <div class="case">
@@ -172,17 +196,16 @@
         <div class="case">
           <button class="open" data-open="${esc(p.id)}" aria-label="Ver detalhes: ${esc(p.name)}"></button>
           ${photo(p)}
-          ${isNew(p) ? '<span class="badge">Novo</span>' : ''}
+          ${p.promoPct ? `<span class="badge promo">−${p.promoPct}%</span>` : isNew(p) ? '<span class="badge">Novo</span>' : ''}
           <button class="quick" data-add="${esc(p.id)}" aria-pressed="${has}" aria-label="${has ? 'Tirar da sacola' : 'Pôr na sacola'}: ${esc(p.name)}">${has ? ICON_CHECK : ICON_PLUS}<span>${has ? 'Na sacola' : 'Pôr na sacola'}</span></button>
         </div>
         <div class="label">
           <h3><button data-open="${esc(p.id)}">${esc(p.name)}</button></h3>
           <p class="mat">${esc(p.material)}</p>
-          <p class="price">${money(p.sellPrice)}</p>
+          <p class="price">${priceHtml(p)}</p>
           <p class="inst">${inst(p.sellPrice)}</p>
         </div>
       </article>`;
-    }).join('');
   }
 
   // ---------- Detalhe ----------
@@ -212,7 +235,8 @@
           <div class="avise-row"><label class="sr-only" for="aviseEmail">Seu e-mail</label><input id="aviseEmail" type="email" autocomplete="email" placeholder="Seu e-mail" value="${esc(cliente.email || '')}" required><button class="btn" type="submit">Avisar</button></div>
           <p class="hint">Mandamos um e-mail só, quando entrar ${esc(artigo(p.type))} nov${fem(p.type) ? 'a' : 'o'}. Veja a <a href="/privacidade" target="_blank">política de privacidade</a>.</p>`}
         </form>` : `
-        <span class="price">${money(p.sellPrice)}</span>
+        ${p.promoPct ? `<span class="promo-tag">Promoção · ${p.promoPct}% de desconto</span>` : ''}
+        <span class="price">${priceHtml(p)}</span>
         <span class="inst">${inst(p.sellPrice)}</span>
         ${/anel/i.test(p.type || '') ? `<a class="medir" href="#medir-anel" data-medir>Não sabe o seu aro? Veja como medir em casa</a>` : ''}
         <button class="btn ${has ? 'ghost' : ''}" data-add="${esc(p.id)}">${has ? 'Tirar da sacola' : 'Pôr na sacola'}</button>

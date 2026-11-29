@@ -501,4 +501,37 @@ revoke truncate, references, trigger on sacolas from authenticated;
 grant select, delete on sacolas to authenticated;
 grant all on sacolas to service_role;
 
+-- ---------- Promoções (29/11/2026) ----------
+-- promo_pct: desconto da peça em promoção (null = sem promoção). O preço cobrado é preco com o desconto,
+-- arredondado nos centavos (api/_descontos.js → precoFinal). Cupom e Pix entram depois, sobre esse preço.
+alter table produtos add column if not exists promo_pct smallint check (promo_pct is null or promo_pct between 1 and 90);
+
+-- Vitrine: promo_pct e preco_promo no fim (preco continua sendo o preço cheio, para a loja riscar).
+create or replace view vitrine as
+  select id, codigo, nome, tipo, material, descricao, preco, fotos, criado_em, (status = 'vendido') as vendida,
+         promo_pct, round(preco * (100 - coalesce(promo_pct, 0)) / 100, 2) as preco_promo
+  from produtos
+  where status = 'disponivel' or (status = 'reservado' and reservado_ate < now())
+     or (status = 'vendido' and atualizado_em > now() - interval '60 days');
+revoke all on vitrine from anon, authenticated;
+grant select on vitrine to anon, authenticated;
+
+-- Botão "Sortear promoção" do painel: tira a promoção atual e sorteia p_fracao das peças disponíveis
+-- (pelo menos 1), cada uma com um desconto inteiro entre p_min e p_max %. Devolve quantas entraram.
+create or replace function sortear_promocao(p_fracao numeric default 0.2, p_min int default 5, p_max int default 10)
+returns integer language plpgsql security invoker set search_path = public as $$
+declare v_total int; v_n int;
+begin
+  if not is_admin() then raise exception 'sem permissão'; end if;
+  if p_fracao <= 0 or p_fracao > 1 or p_min < 1 or p_max > 90 or p_min > p_max then raise exception 'parâmetros inválidos'; end if;
+  update produtos set promo_pct = null where promo_pct is not null;
+  select count(*) into v_total from produtos where status = 'disponivel';
+  v_n := case when v_total = 0 then 0 else greatest(1, round(v_total * p_fracao)::int) end;
+  update produtos set promo_pct = p_min + floor(random() * (p_max - p_min + 1))::int
+  where id in (select id from produtos where status = 'disponivel' order by random() limit v_n);
+  return v_n;
+end $$;
+revoke execute on function sortear_promocao(numeric, int, int) from public, anon;
+grant execute on function sortear_promocao(numeric, int, int) to authenticated;
+
 notify pgrst, 'reload schema';

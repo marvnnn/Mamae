@@ -36,3 +36,14 @@ test('totais: desconto nunca deixa as peças abaixo de R$ 1,00', () => {
   assert.strictEqual(t.total, 1);
   assert.strictEqual(t.desconto, 39);
 });
+
+test('precoFinal: promoção nos centavos, sem promoção = preço cheio', () => {
+  const { precoFinal } = require('./_descontos');
+  assert.strictEqual(precoFinal(89.9, 8), 82.71);
+  assert.strictEqual(precoFinal(100, 10), 90);
+  assert.strictEqual(precoFinal(100, null), 100);
+  assert.strictEqual(precoFinal('59.90', 5), 56.91);
+  assert.strictEqual(precoFinal(100, 0), 100);
+  assert.strictEqual(precoFinal(100, 95), 100);
+  assert.strictEqual(precoFinal(100, 7.5), 100);
+});

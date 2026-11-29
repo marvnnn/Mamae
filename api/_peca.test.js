@@ -50,3 +50,10 @@ test('sitemap com a loja e as peças', () => {
   assert.match(x, /<loc>https:\/\/www\.lausemijoias\.com\.br\/peca\/BR-12<\/loc><lastmod>2026-11-20<\/lastmod>/);
   assert.match(x, /\/peca\/A%26B/);
 });
+
+test('peça em promoção: título com o preço da promoção e descrição com o preço cheio', () => {
+  const h = paginaPeca(INDEX, { ...PECA, preco: 82.71, preco_cheio: 89.9, promo_pct: 8 }, 'https://www.lausemijoias.com.br');
+  assert.match(h, /<title>[^<]*R\$ 82,71 · LauSemijoias<\/title>/);
+  assert.match(h, /Em promoção: de R\$ 89,90 por R\$ 82,71 \(8% off\)/);
+  assert.match(h, /"price":"82.71"/);
+});

@@ -20,6 +20,12 @@ function conferirCupom(cupom, subtotal, usos, hoje) {
   return { desconto: round2(Math.min(valor, subtotal)), descricao: `${brl(valor)} de desconto` };
 }
 
+// Preço da peça em promoção: preco com promo_pct % de desconto, nos centavos. Sem promoção (ou valor estranho), o preço cheio.
+function precoFinal(preco, promoPct) {
+  const v = Number(preco) || 0, pct = Number(promoPct);
+  return Number.isInteger(pct) && pct >= 1 && pct <= 90 ? round2(v * (100 - pct) / 100) : round2(v);
+}
+
 function calcularTotais({ subtotal, frete, descontoCupom = 0, pixPct = 0, pagamento }) {
   const cupom = round2(Math.min(descontoCupom, Math.max(subtotal - 1, 0)));
   const pix = pagamento === 'pix' ? round2(Math.min((subtotal - cupom) * (Number(pixPct) || 0) / 100, Math.max(subtotal - cupom - 1, 0))) : 0;
@@ -52,4 +58,4 @@ async function cupomParaPedido(codigoDigitado, subtotal) {
   return r.erro ? r : { codigo, ...r };
 }
 
-module.exports = { conferirCupom, calcularTotais, normalizarCodigo, hojeBrasilia, pixDesconto, cupomParaPedido };
+module.exports = { precoFinal, conferirCupom, calcularTotais, normalizarCodigo, hojeBrasilia, pixDesconto, cupomParaPedido };

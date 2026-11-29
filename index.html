@@ -71,8 +71,11 @@
     .logo { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: var(--gold-l); justify-self: start; }
     .logo img { height: 40px; width: auto; }
     .logo span { font-family: var(--brand); font-weight: 400; font-size: 16px; letter-spacing: .24em; padding-top: 3px; }
-    .nav { display: flex; gap: 32px; font-size: 15px; }
+    .nav { display: flex; gap: clamp(18px, 2.2vw, 32px); font-size: 15px; white-space: nowrap; }
     .nav a { text-decoration: none; color: var(--muted); transition: color .2s; }
+    /* Telas médias: menu mais justo e sem Contato (que também fica no rodapé e no botão do WhatsApp) */
+    @media (max-width: 1140px) { .nav { font-size: 14px; gap: 18px; } .nav a[href="#contato"] { display: none; } .logo span { white-space: nowrap; } }
+    @media (max-width: 1000px) { .nav a[href="#como-comprar"] { display: none; } }
     .nav a:hover { color: var(--ivory); }
     .bag-btn { justify-self: end; display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; padding: 8px 0; }
     .bag-btn svg { width: 20px; height: 20px; }
@@ -145,6 +148,13 @@
     .label .mat { font-size: 14px; color: var(--muted); margin-top: 2px; }
     .label .price { font-size: 17px; font-weight: 600; color: var(--gold-l); margin-top: 8px; }
     .label .inst { font-size: 13px; color: var(--muted); }
+    /* Promoções: selo com a porcentagem e o preço cheio riscado */
+    .promos[hidden], .nav a[hidden] { display: none; }
+    .promos .col-head { margin-bottom: 40px; }
+    .promos .kicker { display: block; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); margin-bottom: 10px; }
+    .badge.promo { background: var(--sheen); color: var(--velvet); font-weight: 700; letter-spacing: .02em; }
+    .price .was, .detail-info .price .was { color: var(--muted); font-weight: 400; font-size: .82em; text-decoration-color: var(--gold-d); margin-right: 4px; }
+    .promo-tag { display: inline-block; margin-top: 14px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-l); border: 1px solid var(--gold-d); border-radius: 999px; padding: 3px 12px; align-self: flex-start; }
 
     .empty { grid-column: 1 / -1; padding: 64px 0; max-width: 46ch; }
     .empty h3 { font-family: var(--serif); font-weight: 400; font-size: 30px; margin-bottom: 8px; }
@@ -403,7 +413,7 @@
     /* ---------- Como medir o anel ---------- */
     .detail-info .medir { display: inline-block; color: var(--gold-l); font-size: 14px; margin: 0 0 14px; text-underline-offset: 3px; }
     .top-acoes { justify-self: end; display: flex; align-items: center; gap: 18px; }
-    .guia-btn { display: inline-flex; align-items: center; gap: 7px; color: var(--gold-l); text-decoration: none; font-size: 14px; border: 1px solid var(--rule); padding: 7px 13px; border-radius: 999px; transition: border-color .2s, background .2s; }
+    .guia-btn { white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; color: var(--gold-l); text-decoration: none; font-size: 14px; border: 1px solid var(--rule); padding: 7px 13px; border-radius: 999px; transition: border-color .2s, background .2s; }
     .guia-btn:hover { border-color: var(--gold); background: rgba(201, 168, 76, .08); }
     .guia-btn .l-curto { display: none; }
     @media (max-width: 900px) { .top-acoes { gap: 12px; } .guia-btn { padding: 6px 11px; } .guia-btn .l-long { display: none; } .guia-btn .l-curto { display: inline; } }
@@ -461,6 +471,7 @@
     <div class="wrap">
       <a class="logo" href="#" aria-label="LauSemijoias, início"><img src="img/marca-icone.svg" alt=""><span>SEMI JÓIAS</span></a>
       <nav class="nav" aria-label="Seções">
+        <a href="#promocoes" id="navPromo" hidden>Promoções</a>
         <a href="#colecao">Coleção</a>
         <a href="#como-comprar">Como comprar</a>
         <a href="/agendar" data-agendar aria-haspopup="dialog">Agendar visita</a>
@@ -496,6 +507,19 @@
           <div><b>Entrega em Brumadinho</b>A Lau leva até você por R$ 5.</div>
           <div><b>Correios para o Brasil</b>Frete e prazo calculados pelo seu CEP.</div>
         </div>
+      </div>
+    </section>
+
+    <section class="collection promos" id="promocoes" aria-labelledby="promoTitulo" hidden>
+      <div class="wrap">
+        <div class="col-head">
+          <div>
+            <span class="kicker">Seleção da Lau com desconto</span>
+            <h2 id="promoTitulo">Promoções</h2>
+            <p id="promoCount"></p>
+          </div>
+        </div>
+        <div class="grid" id="promoGrid"></div>
       </div>
     </section>
 

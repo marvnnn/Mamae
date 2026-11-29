@@ -194,6 +194,8 @@
       async criarCupom() { throw new Error('Cupons e Pix precisam do servidor (Supabase).'); },
       async ligarCupom() {},
       async apagarCupom() {},
+      async sortearPromocao() { throw new Error('As promoções precisam do servidor (Supabase).'); },
+      async encerrarPromocao() {},
       async exportar() {
         const [jewelry, sales, deletedCodes] = await Promise.all(['jewelry', 'sales', 'deletedCodes'].map(s => tx(s, 'readonly', t => req(t.objectStore(s).getAll()))));
         return { jewelry, sales, deletedCodes };
@@ -280,6 +282,8 @@
           codigo: p.codigo, nome: p.nome, tipo: p.tipo, material: p.material, descricao: p.descricao || '',
           preco: num(p.preco), custo: num(p.custo), fotos: p.fotos || [], peso_g: Math.max(1, Math.round(num(p.peso_g) || 30)),
         };
+        // Só manda a promoção quando o banco já tem a coluna (a peça veio com promo_pct).
+        if ('promo_pct' in p) campos.promo_pct = p.promo_pct || null;
         if (p.id && !p.novo) {
           const [r] = await ok(sb.from('produtos').update({ ...campos, atualizado_em: new Date().toISOString() }).eq('id', p.id).select());
           return mapProduto(r);
@@ -348,6 +352,9 @@
       async criarCupom(c) { await ok(sb.from('cupons').insert(c)); },
       async ligarCupom(codigo, ativo) { await ok(sb.from('cupons').update({ ativo }).eq('codigo', codigo)); },
       async apagarCupom(codigo) { await ok(sb.from('cupons').delete().eq('codigo', codigo)); },
+      // Sorteia 20% das peças à venda, cada uma com 5% a 10% de desconto (função sortear_promocao no banco).
+      async sortearPromocao() { return ok(sb.rpc('sortear_promocao', { p_fracao: 0.2, p_min: 5, p_max: 10 })); },
+      async encerrarPromocao() { await ok(sb.from('produtos').update({ promo_pct: null }).not('promo_pct', 'is', null)); },
       async lerPixDesconto() { const r = await ok(sb.from('ajustes_loja').select('valor').eq('chave', 'pix_desconto')); return Number(r[0] && r[0].valor) || 0; },
       async salvarPixDesconto(n) { await ok(sb.from('ajustes_loja').upsert({ chave: 'pix_desconto', valor: n, atualizado_em: new Date().toISOString() })); },
       async bloquearDia(dia) { await ok(sb.from('dias_bloqueados').upsert({ dia })); },

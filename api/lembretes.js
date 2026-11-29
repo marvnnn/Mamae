@@ -2,7 +2,7 @@
 // Envia por e-mail o lembrete das visitas de amanhã, os convites para avaliar pedidos que já chegaram,
 // os avisos de peças novas ("me avise") e o lembrete das sacolas esquecidas. Cada visita recebe um lembrete só
 // (lembrete_enviado_em), então chamar de novo não repete e-mails. E a tarefa só roda uma vez por dia, a partir das 10h.
-const { send, db } = require('./_lib');
+const { send, db, lerProdutos } = require('./_lib');
 const { janelaDeAmanha, rodadaDoLembrete } = require('./_agenda');
 const { montarLembrete, enviarEmail, montarConviteAvaliacao, montarAvisoPeca, montarLembreteSacola } = require('./_email');
 const { aVenda, avisosPorEmail, janelaSacola } = require('./_interesse');
@@ -37,7 +37,7 @@ async function avisosDePecas() {
   const desde = new Date(Date.now() - 180 * 864e5).toISOString();
   const avisos = await db(`avisos_peca?avisado_em=is.null&criado_em=gt.${desde}&select=id,email,tipo,criado_em&order=criado_em&limit=300`);
   if (!avisos.length) return 0;
-  const novas = await db(`produtos?status=eq.disponivel&criado_em=gt.${encodeURIComponent(avisos[0].criado_em)}&select=id,codigo,nome,tipo,preco,fotos,criado_em&order=criado_em.desc&limit=200`);
+  const novas = await lerProdutos(`status=eq.disponivel&criado_em=gt.${encodeURIComponent(avisos[0].criado_em)}&order=criado_em.desc&limit=200`, 'id,codigo,nome,tipo,preco,fotos,criado_em');
   let n = 0;
   for (const g of avisosPorEmail(avisos, novas)) {
     try {
@@ -62,7 +62,7 @@ async function sacolasEsquecidas() {
       const desde = new Date(new Date(s.atualizado_em) - 3 * 3600e3).toISOString();
       const pagos = await db(`pedidos?cliente_email=ilike.${encodeURIComponent(s.email)}&status=in.(pago,enviado,entregue,problema)&criado_em=gt.${desde}&select=id&limit=1`);
       if (pagos.length) { await db(`sacolas?email=eq.${encodeURIComponent(s.email)}`, { method: 'DELETE' }); continue; }
-      const pecas = (await db(`produtos?id=in.(${s.itens.join(',')})&select=id,codigo,nome,preco,fotos,status,reservado_ate`)).filter(p => aVenda(p));
+      const pecas = (await lerProdutos(`id=in.(${s.itens.join(',')})`, 'id,codigo,nome,preco,fotos,status,reservado_ate')).filter(p => aVenda(p));
       if (pecas.length) {
         const m = montarLembreteSacola(s, pecas, process.env.SITE_URL);
         await enviarEmail({ para: s.email, assunto: m.assunto, html: m.html, texto: m.texto });

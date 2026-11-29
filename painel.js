@@ -54,7 +54,7 @@
     { id: 'pedidos', label: 'Pedidos' },
     { id: 'agenda', label: 'Agenda' },
     { id: 'resumo', label: 'Resumo' },
-    { id: 'cupons', label: 'Cupons' },
+    { id: 'cupons', label: 'Promoções' },
     { id: 'ajustes', label: 'Ajustes' },
   ];
   const ST_PECA = { disponivel: 'À venda', reservado: 'Reservada', vendido: 'Vendida' };
@@ -287,9 +287,14 @@
       const st = efetivo(p);
       return `<button class="item ${st === 'vendido' ? 'sold' : ''}" data-act="editar" data-id="${esc(p.id)}">${thumb(p)}
         <span class="t"><b><span class="code">${esc(p.codigo)}</span>${esc(p.nome)}</b><span>${esc(p.tipo)}, ${esc(p.material)}${p.fotos.length ? '' : ' · sem foto'}</span></span>
-        <span class="r"><b>${money(p.preco)}</b><span class="st ${st}">${ST_PECA[st]}</span></span></button>`;
+        <span class="r"><b>${emPromo(p) ? `${money(precoPromo(p))} <small class="promo-pct">−${p.promo_pct}%</small>` : money(p.preco)}</b><span class="st ${st}">${ST_PECA[st]}</span></span></button>`;
     }).join('')}</div>`;
   }
+
+  // Promoção da peça (sorteada em Promoções ou ajustada na peça). Mesma conta do servidor: centavos arredondados.
+  const emPromo = (p) => Number.isInteger(Number(p.promo_pct)) && p.promo_pct >= 1 && p.promo_pct <= 90 && efetivo(p) !== 'vendido';
+  const precoPromo = (p) => Math.round(p.preco * (100 - p.promo_pct)) / 100;
+  const temColunaPromo = () => S.produtos.some(p => 'promo_pct' in p);
 
   /* ---------- Editor de peça ---------- */
   let E = null;
@@ -321,6 +326,7 @@
         <label class="field"><span>Preço de venda</span><span class="money"><input class="inp" id="ePreco" inputmode="decimal" value="${moneyInput(E.p.preco)}" placeholder="0,00"></span></label>
         <label class="field"><span>Custo</span><span class="money"><input class="inp" id="eCusto" inputmode="decimal" value="${moneyInput(E.p.custo)}" placeholder="0,00"></span><small>Só você vê.</small></label>
       </div>
+      ${nuvem() && temColunaPromo() ? `<label class="field"><span>Promoção (%)</span><input class="inp" id="ePromo" inputmode="numeric" value="${esc(E.p.promo_pct || '')}" placeholder="Sem promoção" style="max-width:140px"><small>De 1 a 90. Deixe vazio para tirar da promoção. A peça aparece em Promoções na loja com o preço cheio riscado.</small></label>` : ''}
       <label class="field"><span>Descrição</span><textarea class="inp" id="eDesc" maxlength="600" placeholder="Tamanho, pedra, fecho, como usar…">${esc(E.p.descricao)}</textarea></label>
       <label class="field"><span>Peso com embalagem (g)</span><input class="inp" id="ePeso" inputmode="numeric" value="${esc(E.p.peso_g || 30)}" style="max-width:140px"><small>Usado no frete dos Correios. Se não souber, deixe 30.</small></label>`,
       `<button class="btn gold" data-act="salvar">${novo ? 'Cadastrar peça' : 'Salvar alterações'}</button>
@@ -377,6 +383,11 @@
     p.custo = $('eCusto').value.trim() ? parseMoney($('eCusto').value) : 0;
     p.descricao = $('eDesc').value.trim();
     p.peso_g = Math.round(Number(digits($('ePeso').value))) || 30;
+    if ($('ePromo')) {
+      const v = $('ePromo').value.trim().replace('%', '');
+      p.promo_pct = v ? Number(v) : null;
+      if (v && !(Number.isInteger(p.promo_pct) && p.promo_pct >= 1 && p.promo_pct <= 90)) return 'A promoção precisa ser um número inteiro de 1 a 90, ou fique em branco.';
+    }
     if (!p.codigo) return 'Informe o código da peça.';
     if (!/^[A-Z0-9][A-Z0-9-]{0,19}$/.test(p.codigo)) return 'Use só letras, números e hífen no código (ex.: B07 ou COL-12).';
     const dono = S.produtos.find(x => x.codigo.toUpperCase() === p.codigo && x.id !== p.id);
@@ -845,7 +856,21 @@
       c.limite_usos ? `limite de ${c.limite_usos} ${c.limite_usos === 1 ? 'uso' : 'usos'}` : '',
     ].filter(Boolean).join(' · ');
     const situacao = (c) => !c.ativo ? 'Desligado' : (c.valido_ate && hoje > c.valido_ate) ? 'Venceu' : (c.limite_usos && usos(c) >= c.limite_usos) ? 'Esgotado' : 'Valendo';
-    return `<div class="head"><div><h1>Cupons</h1><p>Crie códigos de desconto para divulgar no Instagram e no WhatsApp. O desconto vale só para as peças (o frete não muda) e só nas compras pelo site.</p></div></div>
+    const aVenda = S.produtos.filter(p => efetivo(p) === 'disponivel');
+    const promos = S.produtos.filter(emPromo).sort((a, b) => b.promo_pct - a.promo_pct);
+    const sorteio = aVenda.length ? Math.max(1, Math.round(aVenda.length * 0.2)) : 0;
+    return `<div class="head"><div><h1>Promoções e cupons</h1><p>Promoções aparecem numa seção própria da loja, com o preço cheio riscado. Cupons são códigos para divulgar no Instagram e no WhatsApp. Os dois valem só para as peças (o frete não muda) e só nas compras pelo site.</p></div></div>
+      <section class="box promo-box"><h3>Promoção</h3>
+        ${!nuvem() ? '<p>As promoções funcionam quando o painel está conectado ao Supabase.</p>' : !temColunaPromo() && S.produtos.length ? '<p class="alert info">Falta atualizar o banco para usar as promoções (rode o trecho "Promoções" do arquivo supabase/schema.sql no Supabase).</p>' : `
+        <p>O sorteio escolhe ${sorteio ? `<b>${sorteio} de ${aVenda.length}</b> peças à venda` : '20% das peças à venda'} (20%), ao acaso, e dá a cada uma um desconto de <b>5% a 10%</b>. Sortear de novo troca as peças e os descontos. Para mudar o desconto de uma peça só, abra a peça em Peças.</p>
+        <div class="acts" style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn gold" data-act="sortearPromo" ${aVenda.length ? '' : 'disabled'}>${S.confirmaSorteio ? 'Confirmar: trocar a promoção atual' : promos.length ? 'Sortear de novo' : 'Sortear promoção'}</button>
+          ${promos.length ? `<button class="btn line" data-act="encerrarPromo">${S.confirmaEncerrar ? 'Confirmar: encerrar' : 'Encerrar promoção'}</button>` : ''}
+        </div>
+        ${promos.length ? `<div class="list" style="margin-top:16px">${promos.map(p => `<button class="item" data-act="editar" data-id="${esc(p.id)}">${thumb(p)}
+          <span class="t"><b><span class="code">${esc(p.codigo)}</span>${esc(p.nome)}</b><span>De ${money(p.preco)} por ${money(precoPromo(p))}</span></span>
+          <span class="r"><b class="promo-pct">−${p.promo_pct}%</b></span></button>`).join('')}</div>` : '<p style="margin-top:12px;color:var(--muted)">Nenhuma peça em promoção agora. A seção Promoções fica escondida na loja.</p>'}`}
+      </section>
       <div class="settings">
         <section class="box"><h3>Desconto no Pix</h3>
           <p>Quem escolhe Pix no site ganha este desconto nas peças. Ele soma com o cupom. Coloque 0 para não dar desconto.</p>
@@ -1089,6 +1114,19 @@
       try { await db.cancelarVisita(id); S.cancelando = null; await carregar(['visitas']); render(); toast('Visita cancelada. O horário voltou a ficar livre.'); } catch (e) { falha(e); b.disabled = false; }
     },
     cTipo: (b) => { S.cTipo = b.dataset.k; render(); },
+    sortearPromo: async (b) => {
+      // Com promoção valendo, o primeiro toque pede confirmação (o sorteio troca as peças).
+      if (S.produtos.some(emPromo) && !S.confirmaSorteio) { S.confirmaSorteio = true; S.confirmaEncerrar = false; render(); return; }
+      S.confirmaSorteio = false; b.disabled = true;
+      try { const n = await db.sortearPromocao(); await carregar(['produtos']); render(); toast(n ? `${n} ${n === 1 ? 'peça entrou' : 'peças entraram'} na promoção. Já aparece na loja.` : 'Nenhuma peça à venda para sortear.'); }
+      catch (e) { falha(e); b.disabled = false; }
+    },
+    encerrarPromo: async (b) => {
+      if (!S.confirmaEncerrar) { S.confirmaEncerrar = true; S.confirmaSorteio = false; render(); return; }
+      S.confirmaEncerrar = false; b.disabled = true;
+      try { await db.encerrarPromocao(); await carregar(['produtos']); render(); toast('Promoção encerrada. As peças voltaram ao preço cheio.'); }
+      catch (e) { falha(e); b.disabled = false; }
+    },
     salvarPix: async (b) => {
       const n = Number(String($('pixPct').value).replace(',', '.'));
       if (!Number.isFinite(n) || n < 0 || n > 30) { toast('Use um número de 0 a 30.', true); return; }

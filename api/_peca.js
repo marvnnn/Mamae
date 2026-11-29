@@ -17,7 +17,9 @@ const vendida = (p) => p.status === 'vendido';
 
 function descricaoCurta(p) {
   const d = String(p.descricao || '').replace(/\s+/g, ' ').trim();
-  const pre = vendida(p) ? 'Peça vendida.' : `${brl(p.preco)} no Pix ou em até 6x no cartão.`;
+  const promo = !vendida(p) && p.promo_pct && Number(p.preco_cheio) > Number(p.preco)
+    ? `Em promoção: de ${brl(p.preco_cheio)} por ${brl(p.preco)} (${p.promo_pct}% off). ` : '';
+  const pre = vendida(p) ? 'Peça vendida.' : `${promo}${brl(p.preco)} no Pix ou em até 6x no cartão.`;
   return `${p.tipo} em ${p.material}. ${pre}${d ? ` ${d.length > 140 ? d.slice(0, 137) + '…' : d}` : ''} Peça única, escolhida pela Lau em Brumadinho.`;
 }
 

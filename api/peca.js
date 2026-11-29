@@ -2,7 +2,7 @@
 // GET /sitemap.xml   (vercel.json → /api/peca?sitemap=1)       →  sitemap com a página inicial e as peças à venda
 const fs = require('fs');
 const path = require('path');
-const { db } = require('./_lib');
+const { db, lerProdutos } = require('./_lib');
 const { paginaPeca, sitemap } = require('./_peca');
 
 // Só colunas públicas: nunca o custo.
@@ -34,7 +34,7 @@ module.exports = async (req, res) => {
     }
 
     const codigo = String(q.get('codigo') || '').trim().slice(0, 60);
-    const achadas = codigo ? await db(`produtos?codigo=eq.${encodeURIComponent(codigo)}&select=${CAMPOS}`) : [];
+    const achadas = codigo ? await lerProdutos(`codigo=eq.${encodeURIComponent(codigo)}`, CAMPOS) : [];
     const p = achadas[0];
     if (!p || !ehVisivel(p)) {
       res.statusCode = 302;
