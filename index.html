@@ -197,6 +197,11 @@
     .foot li + li { margin-top: 6px; }
     .foot a { color: var(--ivory); text-decoration-color: var(--gold-d); text-underline-offset: 4px; }
     .foot li a { overflow-wrap: break-word; }
+    .mp-selo { display: inline-flex; align-items: center; gap: 10px; margin-top: 16px; padding: 9px 14px 9px 11px; border: 1px solid var(--gold-d); border-radius: 10px; background: var(--raise); }
+    .mp-selo svg { width: 26px; height: 26px; color: #00B1EA; flex: none; }
+    .mp-selo span { display: flex; flex-direction: column; line-height: 1.15; }
+    .mp-selo small { font-size: 11px; color: var(--muted); letter-spacing: .02em; }
+    .mp-selo b { font-size: 15px; color: var(--ivory); font-weight: 600; }
     .foot-bottom { margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--rule-soft); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
 
     /* ---------- Painéis (detalhe e sacola) ---------- */
@@ -466,6 +471,8 @@
       if (!sessionStorage.getItem('lauIntro') && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('com-intro');
     } catch (e) {}
   </script>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
   <div class="intro" id="intro" aria-hidden="true"><img src="img/marca-animada.svg" alt=""></div>
@@ -636,7 +643,11 @@
         <div class="foot-brand"><img src="img/marca.svg" alt="LauSemijoias"></div>
         <div><h4>Atendimento</h4><ul><li id="footContact">Pelo WhatsApp da Lau</li><li><a href="mailto:contatompmateus@gmail.com">contatompmateus@<wbr>gmail.com</a></li><li id="footInsta"></li><li>Brumadinho, MG</li></ul></div>
         <div><h4>Entrega</h4><ul><li>Brumadinho: R$ 5</li><li>Brasil: Correios (PAC e SEDEX)</li><li>Retirada grátis em Brumadinho, com <a href="/agendar" data-agendar aria-haspopup="dialog">horário marcado</a></li></ul></div>
-        <div><h4>Pagamento</h4><ul><li id="footPix">Pix</li><li>Cartão em até 6x</li></ul></div>
+        <div><h4>Pagamento</h4><ul><li id="footPix">Pix</li><li>Cartão em até 6x</li></ul>
+          <div class="mp-selo" role="img" aria-label="Pagamento seguro processado pelo Mercado Pago">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span><small>Pagamento seguro via</small><b>Mercado Pago</b></span>
+          </div></div>
       </div>
       <div class="foot-bottom"><span>© 2026 LauSemijoias</span><a href="/privacidade">Política de privacidade</a></div>
     </div>
