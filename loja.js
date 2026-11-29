@@ -152,14 +152,17 @@
     const l = list();
     renderCount(l.filter(p => !p.sold).length);
     if (!products.length) {
+      $('gridSetas').hidden = true;
       $('grid').innerHTML = `<div class="empty"><h3>A coleção está sendo fotografada</h3><p>As peças aparecem aqui em breve. Enquanto isso, fale com a Lau pelo WhatsApp para ver o que está disponível.</p></div>`;
       return;
     }
     if (!l.length) {
+      $('gridSetas').hidden = true;
       $('grid').innerHTML = `<div class="empty"><h3>Nenhuma peça com esse nome</h3><p>Tente buscar pelo tipo da peça ou pelo código que aparece na etiqueta.</p></div>`;
       return;
     }
     $('grid').innerHTML = l.map(card).join('');
+    setas('grid');
   }
 
   // Preço com o cheio riscado quando a peça está em promoção.
@@ -175,18 +178,20 @@
     if (!l.length) return;
     $('promoCount').textContent = `${l.length} ${l.length === 1 ? 'peça' : 'peças'} com desconto. Cada uma é única: quando é vendida, sai da vitrine.`;
     $('promoGrid').innerHTML = l.map(card).join('');
-    setasPromo();
+    setas('promo');
   }
 
-  // Setas do carrossel de promoções: somem quando tudo cabe na tela e apagam no começo e no fim.
-  function setasPromo() {
-    const t = $('promoGrid'), max = t.scrollWidth - t.clientWidth;
-    $('promoSetas').hidden = max <= 2;
-    $('promoAnt').disabled = t.scrollLeft <= 2;
-    $('promoProx').disabled = t.scrollLeft >= max - 2;
+  // Carrosséis (Promoções e coleção): as setas somem quando tudo cabe na tela e apagam no começo e no fim.
+  const TRILHO = { promo: 'promoGrid', grid: 'grid' };
+  function setas(k) {
+    const t = $(TRILHO[k]), max = t.scrollWidth - t.clientWidth;
+    $(`${k}Setas`).hidden = max <= 2;
+    $(`${k}Ant`).disabled = t.scrollLeft <= 2;
+    $(`${k}Prox`).disabled = t.scrollLeft >= max - 2;
   }
   // Passa uma "tela" de peças por vez (o encaixe alinha no começo do cartão).
-  const passarPromo = (dir) => { const t = $('promoGrid'); t.scrollBy({ left: dir * t.clientWidth * 0.9, behavior: 'smooth' }); };
+  const suave = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+  const passar = (k, dir) => { const t = $(TRILHO[k]); t.scrollBy({ left: dir * t.clientWidth * 0.9, behavior: suave() }); };
 
   function card(p) {
       const has = bag.includes(p.id);
@@ -691,7 +696,7 @@
     if (sh) { compartilhar(sh); return; }
     const t = e.target.closest('[data-type],[data-add],[data-open],[data-close],[data-step],[data-thumb],input[name="ship"]');
     if (!t) return;
-    if (t.dataset.type) { view.type = t.dataset.type; renderTabs(); renderGrid(); }
+    if (t.dataset.type) { view.type = t.dataset.type; renderTabs(); renderGrid(); $('grid').scrollLeft = 0; }
     else if (t.dataset.add) toggle(t.dataset.add);
     else if (t.dataset.open) openDetail(t.dataset.open);
     else if (t.dataset.thumb) openDetail(t.dataset.id, Number(t.dataset.thumb));
@@ -703,13 +708,16 @@
   $('scrim').addEventListener('click', closeAll);
   $('detail').addEventListener('click', (e) => { if (e.target.id === 'detail') closeAll(); });
   $('openBag').addEventListener('click', openSheet);
-  $('promoAnt').addEventListener('click', () => passarPromo(-1));
-  $('promoProx').addEventListener('click', () => passarPromo(1));
-  $('promoGrid').addEventListener('scroll', () => requestAnimationFrame(setasPromo), { passive: true });
-  $('promoGrid').addEventListener('keydown', (e) => { if (e.target === e.currentTarget && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); passarPromo(e.key === 'ArrowRight' ? 1 : -1); } });
-  window.addEventListener('resize', setasPromo);
-  $('search').addEventListener('input', (e) => { view.q = e.target.value; renderGrid(); });
-  $('sort').addEventListener('change', (e) => { view.sort = e.target.value; renderGrid(); });
+  for (const k of Object.keys(TRILHO)) {
+    const t = $(TRILHO[k]);
+    $(`${k}Ant`).addEventListener('click', () => passar(k, -1));
+    $(`${k}Prox`).addEventListener('click', () => passar(k, 1));
+    t.addEventListener('scroll', () => setas(k), { passive: true });
+    t.addEventListener('keydown', (e) => { if (e.target === t && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); passar(k, e.key === 'ArrowRight' ? 1 : -1); } });
+  }
+  window.addEventListener('resize', () => Object.keys(TRILHO).forEach(setas));
+  $('search').addEventListener('input', (e) => { view.q = e.target.value; renderGrid(); $('grid').scrollLeft = 0; });
+  $('sort').addEventListener('change', (e) => { view.sort = e.target.value; renderGrid(); $('grid').scrollLeft = 0; });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAll(); });
   window.addEventListener('hashchange', openFromHash);
 
