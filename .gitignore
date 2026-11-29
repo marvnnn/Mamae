@@ -7,3 +7,11 @@ Thumbs.db
 .env
 .env.*
 .superpowers/
+
+# Chaves e configurações locais (nunca versionar)
+*.pem
+*.key
+*.p12
+.claude/settings.local.json
+supabase/.temp/
+supabase/.branches/
