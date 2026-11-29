@@ -1,0 +1,26 @@
+/* Agenda de visitas (agenda-ui.js): página /agendar e janela da loja. */
+.agenda .ag-num { color: var(--muted); font-size: 15px; margin-bottom: 8px; }
+.agenda .ag-tit { font-family: 'Marcellus', serif; font-weight: 400; font-size: clamp(30px, 6vw, 44px); line-height: 1.08; margin-bottom: 14px; }
+.agenda .ag-sec { font-family: 'Marcellus', serif; font-weight: 400; font-size: 20px; color: var(--gold-l); margin: 28px 0 12px; }
+.agenda .ag-lead { color: var(--muted); font-size: 17px; max-width: 48ch; margin-bottom: 8px; }
+.agenda .ag-nota { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.agenda .ag-priv { color: var(--muted); font-size: 14px; margin-bottom: 10px; }
+.agenda .ag-priv a { color: var(--gold-l); }
+.agenda .days { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x mandatory; scrollbar-color: var(--gold-d) transparent; scrollbar-width: thin; }
+.agenda .day { flex: 0 0 auto; scroll-snap-align: start; min-width: 74px; padding: 10px 8px; text-align: center; background: transparent; color: var(--ivory); border: 1px solid var(--rule); font: inherit; cursor: pointer; }
+.agenda .day small { display: block; color: var(--muted); font-size: 12px; text-transform: capitalize; }
+.agenda .day b { display: block; font-size: 20px; font-weight: 600; }
+.agenda .day[aria-pressed="true"] { border-color: var(--gold); background: rgba(201,168,76,.14); color: var(--gold-l); }
+.agenda .hours { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.agenda .hour { padding: 12px 0; background: transparent; color: var(--ivory); border: 1px solid var(--rule); font: inherit; font-weight: 600; cursor: pointer; }
+.agenda .hour[aria-pressed="true"] { border-color: var(--gold); background: var(--gold); color: #000; }
+.agenda .field { margin-bottom: 14px; }
+.agenda .field label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+.agenda .field input { width: 100%; padding: 13px 14px; background: #0c0b09; color: var(--ivory); border: 1px solid var(--rule); font: inherit; font-size: 16px; }
+.agenda .btn { border: 0; font-family: inherit; cursor: pointer; margin: 6px 10px 10px 0; }
+.agenda .btn.ghost { border: 1px solid var(--gold-d); }
+.agenda .btn[disabled] { opacity: .45; cursor: not-allowed; }
+.agenda .notice { border: 1px solid var(--rule); padding: 12px 14px; color: var(--muted); margin: 16px 0; }
+.agenda .notice.warn { border-color: #a8573f; color: #f0b8a4; }
+.agenda .box { border: 1px solid var(--rule); padding: 20px; margin: 24px 0; }
+.agenda .box b { color: var(--gold-l); }

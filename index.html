@@ -398,6 +398,7 @@
     .guia-x:hover { border-color: var(--gold); color: var(--gold-l); }
     @media (max-width: 600px) { .guia { padding: 0; } .guia-box { max-height: 100dvh; height: 100dvh; border: 0; } }
     @media (prefers-reduced-motion: reduce) { .guia-box { animation: none; } }
+    .guia-box.agenda-box { width: min(680px, 100%); }
     .guia-box h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 3.4vw, 44px); margin-bottom: 10px; }
     .guia-box .sub { color: var(--muted); margin-bottom: 32px; max-width: 60ch; }
     .med-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-bottom: 36px; }
@@ -412,6 +413,7 @@
     .foot .ig { display: inline-flex; align-items: center; gap: 6px; }
     .foot .ig svg { width: 16px; height: 16px; }
   </style>
+  <link rel="stylesheet" href="agenda.css">
   <script>
     try {
       if (!sessionStorage.getItem('lauIntro') && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('com-intro');
@@ -443,7 +445,7 @@
       <nav class="nav" aria-label="Seções">
         <a href="#colecao">Coleção</a>
         <a href="#como-comprar">Como comprar</a>
-        <a href="/agendar">Agendar visita</a>
+        <a href="/agendar" data-agendar aria-haspopup="dialog">Agendar visita</a>
         <a href="#duvidas">Dúvidas</a>
         <a href="#contato">Contato</a>
       </nav>
@@ -469,7 +471,7 @@
         <p class="lead">Prata 925 e semijoias escolhidas uma a uma pela Lau, em Brumadinho. Pague no Pix ou no cartão em até 6x.</p>
         <div class="ctas">
           <a class="btn" href="#colecao">Ver a coleção</a>
-          <a class="link" href="/agendar">Agendar visita</a>
+          <a class="link" href="/agendar" data-agendar aria-haspopup="dialog">Agendar visita</a>
           <a class="link" id="heroWhats" href="#contato">Fale com a Lau</a>
         </div>
         <div class="facts">
@@ -518,7 +520,7 @@
         <ol>
           <li><h3>Escolha suas peças</h3><p>Toque em Pôr na sacola nas joias que você gostar. Não precisa criar conta. Para reservar uma peça, é preciso comprá-la.</p></li>
           <li><h3>Pague com segurança</h3><p>Pix ou cartão em até 6x pelo Mercado Pago. Os dados do cartão não passam pela loja.</p></li>
-          <li><h3>Receba em casa ou busque</h3><p>Em Brumadinho, a Lau entrega por R$ 5. Para outras cidades, enviamos pelos Correios. Se preferir, busque com a Lau em Brumadinho, sem frete: é só <a href="/agendar">agendar um horário</a>.</p></li>
+          <li><h3>Receba em casa ou busque</h3><p>Em Brumadinho, a Lau entrega por R$ 5. Para outras cidades, enviamos pelos Correios. Se preferir, busque com a Lau em Brumadinho, sem frete: é só <a href="/agendar" data-agendar aria-haspopup="dialog">agendar um horário</a>.</p></li>
         </ol>
       </div>
     </section>
@@ -539,13 +541,13 @@
         <p class="sub">Não achou o que procurava? Fale com a Lau pelo WhatsApp.</p>
         <div class="faq-list">
           <details><summary>As peças são de prata de verdade?</summary>
-            <p>Cada peça informa o material: <b>Prata 925</b> ou <b>Semijoia</b>. A Lau escolhe uma a uma, e você pode ver de perto antes de comprar <a href="/agendar">agendando uma visita</a>.</p></details>
+            <p>Cada peça informa o material: <b>Prata 925</b> ou <b>Semijoia</b>. A Lau escolhe uma a uma, e você pode ver de perto antes de comprar <a href="/agendar" data-agendar aria-haspopup="dialog">agendando uma visita</a>.</p></details>
           <details><summary>Posso trocar ou desistir da compra?</summary>
             <p>Sim. Em compras pelo site, você tem <b>7 dias depois de receber</b> para desistir, como garante o Código de Defesa do Consumidor. Fale com a Lau pelo WhatsApp com o número do pedido, e a peça precisa voltar sem sinais de uso.</p></details>
           <details><summary>E se a peça tiver algum defeito?</summary>
             <p>Toda peça tem <b>garantia de 90 dias contra defeito de fabricação</b>. Mande uma foto para a Lau pelo WhatsApp com o número do pedido: ela troca a peça ou devolve o valor.</p></details>
           <details><summary>Quando minha peça é enviada?</summary>
-            <p>A Lau posta assim que o pagamento é confirmado, e o <b>código de rastreio chega no seu e-mail</b>. O prazo dos Correios aparece antes de você pagar. Em Brumadinho, a entrega é combinada pelo WhatsApp. Se preferir buscar, é grátis: escolha a retirada e <a href="/agendar">agende um horário</a>.</p></details>
+            <p>A Lau posta assim que o pagamento é confirmado, e o <b>código de rastreio chega no seu e-mail</b>. O prazo dos Correios aparece antes de você pagar. Em Brumadinho, a entrega é combinada pelo WhatsApp. Se preferir buscar, é grátis: escolha a retirada e <a href="/agendar" data-agendar aria-haspopup="dialog">agende um horário</a>.</p></details>
           <details><summary>Como cuidar das minhas joias?</summary>
             <p><b>Prata 925:</b> guarde cada peça separada, em lugar seco, longe do ar. Evite perfume, creme, cloro de piscina e água do mar. Se escurecer, uma flanela de limpar prata devolve o brilho.</p>
             <p><b>Semijoia:</b> tire para tomar banho, nadar e fazer exercício. Coloque depois do perfume e do creme, e seque com um pano macio antes de guardar.</p></details>
@@ -563,7 +565,7 @@
       <div class="foot-grid">
         <div class="foot-brand"><img src="img/marca.svg" alt="LauSemijoias"></div>
         <div><h4>Atendimento</h4><ul><li id="footContact">Pelo WhatsApp da Lau</li><li><a href="mailto:contatompmateus@gmail.com">contatompmateus@<wbr>gmail.com</a></li><li id="footInsta"></li><li>Brumadinho, MG</li></ul></div>
-        <div><h4>Entrega</h4><ul><li>Brumadinho: R$ 5</li><li>Brasil: Correios (PAC e SEDEX)</li><li>Retirada grátis em Brumadinho, com <a href="/agendar">horário marcado</a></li></ul></div>
+        <div><h4>Entrega</h4><ul><li>Brumadinho: R$ 5</li><li>Brasil: Correios (PAC e SEDEX)</li><li>Retirada grátis em Brumadinho, com <a href="/agendar" data-agendar aria-haspopup="dialog">horário marcado</a></li></ul></div>
         <div><h4>Pagamento</h4><ul><li id="footPix">Pix</li><li>Cartão em até 6x</li></ul></div>
       </div>
       <div class="foot-bottom"><span>© 2026 LauSemijoias</span><a href="/privacidade">Política de privacidade</a></div>
@@ -593,6 +595,7 @@
   <script src="catalogo.js" onerror="window.CATALOGO = window.CATALOGO || null"></script>
   <script src="loja.js"></script>
   <script src="efeitos.js" defer></script>
+  <script src="agenda-ui.js"></script>
   <div class="guia" id="medir-anel" role="dialog" aria-modal="true" aria-labelledby="medTitulo" hidden>
     <div class="guia-box">
         <button class="guia-x" type="button" data-fechar-guia aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -616,6 +619,13 @@
     </div>
   </div>
 
+  <div class="guia" id="agendar" role="dialog" aria-modal="true" aria-labelledby="agendaTitulo" hidden>
+    <div class="guia-box agenda-box">
+      <button class="guia-x" type="button" data-fechar-guia aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <div data-agenda aria-live="polite"></div>
+    </div>
+  </div>
+
   <a class="zap" id="zap" href="#contato" aria-label="Falar com a Lau no WhatsApp" hidden>
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 15l-1.4 5.1 5.24-1.37A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.1.82.83-3.03-.2-.31a8.22 8.22 0 1 1 6.95 3.85Zm4.5-6.15c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.55.12-.17.25-.64.8-.78.96-.14.17-.29.19-.53.06-.25-.12-1.04-.38-1.98-1.22a7.4 7.4 0 0 1-1.37-1.7c-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.15.17-.25.25-.42.08-.16.04-.31-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47a.9.9 0 0 0-.65.3 2.74 2.74 0 0 0-.86 2.04c0 1.2.88 2.37 1 2.53.12.17 1.73 2.64 4.2 3.7.58.26 1.04.41 1.4.52.59.19 1.12.16 1.55.1.47-.07 1.46-.6 1.66-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.47-.29Z"/></svg>
     <span class="tip">Fale com a Lau</span>
@@ -627,29 +637,45 @@
       if (numero) { zap.href = 'https://wa.me/' + numero + '?text=' + encodeURIComponent('Olá, Lau! Vim pela loja online.'); zap.target = '_blank'; zap.rel = 'noopener'; }
       zap.hidden = false;
 
-      // Guia de tamanho do anel: janela que abre pelo botão do topo, pelas Dúvidas e pela ficha dos anéis.
-      var guia = document.getElementById('medir-anel'), voltarFoco = null;
-      function abrirGuia() {
-        if (!guia.hidden) return;
+      // Janelas da loja: guia de tamanho do anel (botão do topo, Dúvidas, ficha dos anéis)
+      // e agenda de visitas (todos os links "Agendar visita"; a página /agendar fica para quem chega sem JS ou pelo pedido).
+      var aberta = null, voltarFoco = null;
+      function abrir(jan) {
+        if (aberta) return;
+        aberta = jan;
         voltarFoco = document.activeElement;
-        guia.hidden = false;
+        jan.hidden = false;
         document.body.style.overflow = 'hidden';
-        guia.querySelector('.guia-box').scrollTop = 0;
-        guia.querySelector('[data-fechar-guia]').focus();
+        jan.querySelector('.guia-box').scrollTop = 0;
+        jan.querySelector('[data-fechar-guia]').focus();
       }
-      function fecharGuia() {
-        if (guia.hidden) return;
-        guia.hidden = true;
+      function fechar() {
+        if (!aberta) return;
+        var hash = '#' + aberta.id;
+        aberta.hidden = true;
+        aberta = null;
         document.body.style.overflow = '';
-        if (location.hash === '#medir-anel') history.replaceState(null, '', location.pathname + location.search);
+        if (location.hash === hash) history.replaceState(null, '', location.pathname + location.search);
         if (voltarFoco && voltarFoco.focus) voltarFoco.focus();
       }
+      var guia = document.getElementById('medir-anel'), agenda = document.getElementById('agendar');
+      function abrirAgenda() {
+        if (aberta) return;
+        // Monta de novo a cada abertura: horários sempre atualizados e formulário limpo depois de uma marcação.
+        var caixa = agenda.querySelector('[data-agenda]'), nova = caixa.cloneNode(false);
+        caixa.replaceWith(nova);
+        window.lauAgenda(nova, { titulo: 'h2', voltar: fechar });
+        abrir(agenda);
+      }
       document.addEventListener('click', function (e) {
-        if (e.target.closest('a[href="#medir-anel"]')) { e.preventDefault(); abrirGuia(); return; }
-        if (e.target.closest('[data-fechar-guia]') || e.target === guia) fecharGuia();
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        if (e.target.closest('a[href="#medir-anel"]')) { e.preventDefault(); fechar(); abrir(guia); return; }
+        if (e.target.closest('a[data-agendar]') && window.lauAgenda) { e.preventDefault(); fechar(); abrirAgenda(); return; }
+        if (e.target.closest('[data-fechar-guia]') || (aberta && e.target === aberta)) fechar();
       });
-      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fecharGuia(); });
-      if (location.hash === '#medir-anel') abrirGuia();
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fechar(); });
+      if (location.hash === '#medir-anel') abrir(guia);
+      else if (location.hash === '#agendar') abrirAgenda();
       if (CFG.instagram) document.getElementById('footInsta').innerHTML = '<a class="ig" href="https://www.instagram.com/' + encodeURIComponent(CFG.instagram) + '/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>@' + CFG.instagram.replace(/[^\w.]/g, '') + '</a>';
       else document.getElementById('footInsta').remove();
       fetch((CFG.apiBase || '/api') + '/cupom').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) {
