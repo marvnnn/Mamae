@@ -386,7 +386,6 @@
     .top-acoes { justify-self: end; display: flex; align-items: center; gap: 18px; }
     .guia-btn { display: inline-flex; align-items: center; gap: 7px; color: var(--gold-l); text-decoration: none; font-size: 14px; border: 1px solid var(--rule); padding: 7px 13px; border-radius: 999px; transition: border-color .2s, background .2s; }
     .guia-btn:hover { border-color: var(--gold); background: rgba(201, 168, 76, .08); }
-    .guia-btn svg { width: 17px; height: 17px; }
     .guia-btn .l-curto { display: none; }
     @media (max-width: 900px) { .top-acoes { gap: 12px; } .guia-btn { padding: 6px 11px; } .guia-btn .l-long { display: none; } .guia-btn .l-curto { display: inline; } }
     .guia { position: fixed; inset: 0; z-index: 80; background: rgba(0, 0, 0, .72); backdrop-filter: blur(4px); display: grid; place-items: center; padding: 20px; }
@@ -451,7 +450,6 @@
       </nav>
       <div class="top-acoes">
       <a class="guia-btn" href="#medir-anel" aria-haspopup="dialog">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="14" r="6.5"/><path d="M9.5 5.5 12 3l2.5 2.5L12 7.5z"/></svg>
         <span class="l-long">Tamanho do anel</span><span class="l-curto">Aro</span>
       </a>
       <button class="bag-btn" id="openBag" aria-label="Abrir sacola">
