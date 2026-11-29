@@ -77,8 +77,8 @@
     @media (max-width: 1140px) { .nav { font-size: 14px; gap: 18px; } .nav a[href="#contato"] { display: none; } .logo span { white-space: nowrap; } }
     @media (max-width: 1000px) { .nav a[href="#como-comprar"] { display: none; } }
     .nav a:hover { color: var(--ivory); }
-    .bag-btn { justify-self: end; display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; padding: 8px 0; }
-    .bag-btn svg { width: 20px; height: 20px; }
+    .bag-btn { justify-self: end; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 500; padding: 8px 0; }
+    .bag-btn svg { width: 22px; height: 22px; }
     .bag-btn .n { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--gold); color: var(--velvet); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; transition: transform .25s; }
     .bag-btn .n[data-zero] { background: var(--raise); color: var(--muted); }
     .bag-btn .n.bump { transform: scale(1.25); }
@@ -510,7 +510,7 @@
       </a>
       <button class="bag-btn" id="openBag" aria-label="Abrir sacola">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
-        Sacola <span class="n" id="bagCount" data-zero>0</span>
+        <span class="n" id="bagCount" data-zero>0</span>
       </button>
       </div>
     </div>
