@@ -33,7 +33,9 @@ module.exports = async (req, res) => {
     if (whatsapp.length < 10) return send(res, 400, { erro: 'Informe o WhatsApp com DDD.' });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return send(res, 400, { erro: 'Confira o e-mail: o lembrete da visita chega por ele.' });
 
-    const r = await rpc('marcar_visita', { p_inicio: inicio, p_nome: nome, p_whatsapp: whatsapp, p_email: email, p_pedido: pedido, ...(peca ? { p_peca: peca } : {}) });
+    const args = { p_inicio: inicio, p_nome: nome, p_whatsapp: whatsapp, p_email: email, p_pedido: pedido };
+    // Se o banco ainda não tem a coluna da peça (migração de 29/11 não aplicada), marca a visita sem ela.
+    const r = peca ? await rpc('marcar_visita', { ...args, p_peca: peca }).catch(() => rpc('marcar_visita', args)) : await rpc('marcar_visita', args);
     if (r === 'ok') {
       let pedidoNumero = null;
       if (pedido) pedidoNumero = await db(`pedidos?id=eq.${pedido}&select=numero`).then(l => l[0] && l[0].numero).catch(() => null);
