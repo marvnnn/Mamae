@@ -74,7 +74,8 @@
           </div>
           ${['enviado', 'entregue'].includes(p.status) ? `<p class="lead">Já recebeu? Conte como ficaram suas joias: leva menos de um minuto.</p><a class="btn" href="/avaliar?pedido=${encodeURIComponent(id)}">Avaliar minha compra</a>` : ''}
           ${p.retirada && ['pago', 'enviado'].includes(p.status) ? `<p class="lead">Escolha o dia e o horário para buscar suas peças. A Lau manda o endereço pelo WhatsApp.</p><a class="btn" href="/agendar?pedido=${encodeURIComponent(id)}">Agendar a retirada</a>` : ''}
-          <a class="btn${p.retirada && p.status === 'pago' ? ' ghost' : ''}" href="/">Voltar para a loja</a>${whats}`;
+          <a class="btn${p.retirada && p.status === 'pago' ? ' ghost' : ''}" href="/">Voltar para a loja</a>${whats}
+          <p class="lead" style="margin-top:24px;font-size:15px">Quer ver todos os seus pedidos num lugar só? <a style="color:var(--ivory)" href="/conta">Entre na sua conta</a> com o e-mail da compra.</p>`;
       }
 
       async function check() {

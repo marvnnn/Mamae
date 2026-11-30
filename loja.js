@@ -428,6 +428,9 @@
         const el = $(k); if (!el) return;
         el.addEventListener('input', () => { const map = { comp: 'complemento' }; checkout.addr[map[k] || k] = el.value; });
       });
+      // Endereço salvo (na conta ou na última compra deste aparelho): já busca o CEP e o frete.
+      const salvo = cliente.endereco;
+      if (!checkout.cep && !checkout.loadingShip && salvo && /^\d{8}$/.test(salvo.cep || '')) lookupCep(salvo.cep);
       return;
     }
 
@@ -480,7 +483,8 @@
       const r = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
       const d = await r.json();
       if (d.erro) throw new Error('cep');
-      checkout.addr = { rua: d.logradouro || '', bairro: d.bairro || '', cidade: d.localidade, uf: d.uf, numero: '', complemento: '' };
+      const salvo = cliente.endereco && cliente.endereco.cep === cep ? cliente.endereco : {};
+      checkout.addr = { rua: d.logradouro || '', bairro: d.bairro || '', cidade: d.localidade, uf: d.uf, numero: salvo.numero || '', complemento: salvo.complemento || '' };
     } catch {
       checkout.loadingShip = false;
       checkout.shipError = 'Não encontramos esse CEP. Confira os números e digite de novo.';
@@ -606,6 +610,11 @@
   }
 
   function orderPayload() {
+    // Lembra o endereço neste aparelho para a próxima compra (a área da cliente também guarda na conta).
+    if (!retirando() && checkout.addr) {
+      cliente.endereco = { cep: checkout.cep, numero: String(checkout.addr.numero || '').trim(), complemento: String(checkout.addr.complemento || '').trim() };
+      try { localStorage.setItem(FORM_KEY, JSON.stringify(cliente)); } catch { /* sem espaço */ }
+    }
     return {
       itens: bag.slice(),
       cliente: { nome: cliente.nome.trim(), whatsapp: digits(cliente.whatsapp), email: cliente.email.trim() },

@@ -535,3 +535,110 @@ revoke execute on function sortear_promocao(numeric, int, int) from public, anon
 grant execute on function sortear_promocao(numeric, int, int) to authenticated;
 
 notify pgrst, 'reload schema';
+
+-- ---------- Área da cliente (/conta) ----------
+-- A cliente entra com um código enviado por e-mail (Supabase Auth) e vê os pedidos e as visitas feitos com aquele e-mail.
+-- Não há regra nova nas tabelas: só estas duas funções, que devolvem as colunas seguras (as mesmas de api/pedido.js).
+-- Só valem para e-mail confirmado (quem entrou pelo código), para ninguém criar conta com o e-mail de outra pessoa.
+create or replace function email_da_cliente() returns text
+language sql stable security definer set search_path = public as $$
+  select lower(u.email) from auth.users u where u.id = auth.uid() and u.email_confirmed_at is not null;
+$$;
+revoke execute on function email_da_cliente() from public, anon;
+grant execute on function email_da_cliente() to authenticated;
+
+create or replace function meus_pedidos() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(x order by x->>'criado_em' desc), '[]'::jsonb) from (
+    select jsonb_build_object(
+      'id', p.id, 'numero', p.numero, 'status', p.status, 'criado_em', p.criado_em,
+      'subtotal', p.subtotal, 'frete', p.frete, 'desconto', p.desconto, 'total', p.total, 'cupom', p.cupom, 'pagamento', p.pagamento,
+      'entrega', p.entrega->>'nome', 'retirada', (p.entrega->>'servico') = 'retirada', 'rastreio', p.rastreio,
+      'itens', coalesce((select jsonb_agg(jsonb_build_object('codigo', i.codigo, 'nome', i.nome, 'preco', i.preco,
+                          'foto', (select pr.fotos[1] from produtos pr where pr.id = i.produto_id)))
+                        from pedido_itens i where i.pedido_id = p.id), '[]'::jsonb)
+    ) as x
+    from pedidos p
+    where lower(trim(p.cliente_email)) = email_da_cliente()
+      and not (p.status = 'cancelado' and p.pago_em is null)  -- Pix que expirou sem pagar não aparece
+    order by p.criado_em desc
+    limit 100
+  ) t;
+$$;
+revoke execute on function meus_pedidos() from public, anon;
+grant execute on function meus_pedidos() to authenticated;
+
+create or replace function minhas_visitas() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(x order by x->>'inicio' desc), '[]'::jsonb) from (
+    select jsonb_build_object('inicio', v.inicio, 'status', v.status, 'peca', v.peca,
+                              'pedido', (select p.numero from pedidos p where p.id = v.pedido_id)) as x
+    from visitas v
+    where lower(trim(v.email)) = email_da_cliente()
+       or v.pedido_id in (select p.id from pedidos p where lower(trim(p.cliente_email)) = email_da_cliente())
+    order by v.inicio desc
+    limit 50
+  ) t;
+$$;
+revoke execute on function minhas_visitas() from public, anon;
+grant execute on function minhas_visitas() to authenticated;
+
+notify pgrst, 'reload schema';
+
+-- ---------- Avisos de segurança do Supabase (30/11/2026) ----------
+-- A view "vitrine" e as funções security definer saem da API pública e vão para o schema "privado",
+-- que a API não expõe. Em public ficam só atalhos comuns (security invoker) que chamam as de lá,
+-- então a loja, o painel e a área da cliente continuam chamando os mesmos nomes.
+create schema if not exists privado;
+revoke all on schema privado from public;
+grant usage on schema privado to anon, authenticated, service_role;
+
+alter view public.vitrine set schema privado;
+create view public.vitrine with (security_invoker = true) as select * from privado.vitrine;
+revoke all on public.vitrine from anon, authenticated;
+grant select on public.vitrine to anon, authenticated, service_role;
+grant select on privado.vitrine to anon, authenticated, service_role;
+
+alter function public.is_admin() set schema privado;
+create function public.is_admin() returns boolean language sql stable set search_path = '' as $$ select privado.is_admin() $$;
+grant execute on function public.is_admin() to anon, authenticated, service_role;
+
+alter function public.email_da_cliente() set schema privado;
+create function public.email_da_cliente() returns text language sql stable set search_path = '' as $$ select privado.email_da_cliente() $$;
+revoke execute on function public.email_da_cliente() from public, anon;
+grant execute on function public.email_da_cliente() to authenticated;
+
+alter function public.meus_pedidos() set schema privado;
+create function public.meus_pedidos() returns jsonb language sql stable set search_path = '' as $$ select privado.meus_pedidos() $$;
+revoke execute on function public.meus_pedidos() from public, anon;
+grant execute on function public.meus_pedidos() to authenticated;
+
+alter function public.minhas_visitas() set schema privado;
+create function public.minhas_visitas() returns jsonb language sql stable set search_path = '' as $$ select privado.minhas_visitas() $$;
+revoke execute on function public.minhas_visitas() from public, anon;
+grant execute on function public.minhas_visitas() to authenticated;
+
+alter function public.vender_balcao(uuid[], text, numeric, text, integer) set schema privado;
+create function public.vender_balcao(p_ids uuid[], p_cliente text, p_desconto numeric, p_pagamento text, p_parcelas integer) returns uuid
+language sql set search_path = '' as $$ select privado.vender_balcao(p_ids, p_cliente, p_desconto, p_pagamento, p_parcelas) $$;
+revoke execute on function public.vender_balcao(uuid[], text, numeric, text, integer) from public, anon;
+grant execute on function public.vender_balcao(uuid[], text, numeric, text, integer) to authenticated;
+
+alter function public.cancelar_venda_balcao(uuid) set schema privado;
+create function public.cancelar_venda_balcao(p_venda uuid) returns void
+language sql set search_path = '' as $$ select privado.cancelar_venda_balcao(p_venda) $$;
+revoke execute on function public.cancelar_venda_balcao(uuid) from public, anon;
+grant execute on function public.cancelar_venda_balcao(uuid) to authenticated;
+
+-- Índices das chaves estrangeiras
+create index if not exists pedido_itens_produto_id_idx on pedido_itens (produto_id);
+create index if not exists vendas_pedido_id_idx on vendas (pedido_id);
+create index if not exists visitas_pedido_id_idx on visitas (pedido_id);
+
+-- ajustes_loja: uma regra só de leitura (todos) e o admin só para gravar
+drop policy if exists "admin altera ajustes da loja" on ajustes_loja;
+create policy "admin cria ajustes da loja" on ajustes_loja for insert with check (is_admin());
+create policy "admin altera ajustes da loja" on ajustes_loja for update using (is_admin()) with check (is_admin());
+create policy "admin apaga ajustes da loja" on ajustes_loja for delete using (is_admin());
+
+notify pgrst, 'reload schema';

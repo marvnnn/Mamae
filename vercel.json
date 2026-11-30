@@ -22,7 +22,7 @@
       ]
     },
     {
-      "source": "/(painel.html|pedido.html|pedido|avaliar.html|avaliar)",
+      "source": "/(painel.html|pedido.html|pedido|avaliar.html|avaliar|conta.html|conta)",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -62,6 +62,11 @@
       "source": "/avaliar.html",
       "destination": "/avaliar",
       "permanent": true
+    },
+    {
+      "source": "/conta.html",
+      "destination": "/conta",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -88,6 +93,10 @@
     {
       "source": "/avaliar",
       "destination": "/avaliar.html"
+    },
+    {
+      "source": "/conta",
+      "destination": "/conta.html"
     }
   ],
   "functions": {

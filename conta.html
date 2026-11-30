@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Minha conta · LauSemijoias</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --black: #000; --surface: #100E0A; --raise: #1A1712; --gold: #C9A84C; --gold-l: #E3C878; --gold-d: #8E7330; --ivory: #EDE6D6; --muted: #9C9484; --rule: rgba(201,168,76,.26); --ok: #8FC79A; --warn: #E0A872; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: var(--black); color: var(--ivory); font-family: 'Figtree', system-ui, sans-serif; line-height: 1.55; }
+    :focus-visible { outline: 2px solid var(--gold-l); outline-offset: 3px; }
+    header { border-bottom: 1px solid var(--rule); padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .logo { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: var(--gold-l); }
+    .logo img { height: 42px; width: auto; }
+    .logo span { font-family: 'Marcellus', serif; font-weight: 400; font-size: 15px; letter-spacing: .22em; padding-top: 3px; }
+    header a.voltar { color: var(--muted); font-size: 14px; text-decoration: none; }
+    header a.voltar:hover { color: var(--ivory); }
+    main { max-width: 680px; margin: 0 auto; padding: 56px 24px 80px; }
+    h1 { font-family: 'Marcellus', serif; font-weight: 400; font-size: clamp(32px, 6vw, 46px); line-height: 1.08; margin-bottom: 14px; }
+    h2 { font-family: 'Marcellus', serif; font-weight: 400; font-size: 24px; margin: 40px 0 14px; }
+    .lead { color: var(--muted); font-size: 17px; max-width: 48ch; margin-bottom: 28px; }
+    .box { border: 1px solid var(--rule); padding: 20px; margin-bottom: 16px; background: var(--surface); }
+    label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+    input { width: 100%; background: var(--black); color: var(--ivory); border: 1px solid var(--gold-d); padding: 13px 14px; font: inherit; font-size: 16px; }
+    input:focus { border-color: var(--gold-l); outline: none; }
+    input.codigo { font-size: 26px; letter-spacing: .35em; text-align: center; font-variant-numeric: tabular-nums; }
+    .field { margin-bottom: 14px; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; background: var(--gold); color: var(--black); font: inherit; font-weight: 600; padding: 14px 24px; text-decoration: none; border: 0; cursor: pointer; margin: 0 10px 10px 0; }
+    .btn.ghost { background: transparent; border: 1px solid var(--gold-d); color: var(--gold-l); }
+    .btn.link { background: none; color: var(--muted); padding: 8px 0; text-decoration: underline; text-underline-offset: 4px; }
+    .btn[disabled] { opacity: .55; cursor: default; }
+    .msg { font-size: 15px; margin: 4px 0 14px; }
+    .msg.erro { color: var(--warn); }
+    .msg.ok { color: var(--ok); }
+    .ped-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; margin-bottom: 12px; }
+    .ped-top b { font-size: 17px; }
+    .ped-top small { color: var(--muted); font-size: 14px; }
+    .st { display: inline-block; font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 99px; background: var(--raise); color: var(--gold-l); white-space: nowrap; }
+    .st.ok { color: var(--ok); }
+    .st.warn { color: var(--warn); }
+    .st.off { color: var(--muted); }
+    .itens { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+    .item { display: flex; gap: 12px; align-items: center; }
+    .item .th { width: 48px; height: 48px; flex: none; background: var(--raise); overflow: hidden; }
+    .item .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .item span { flex: 1; font-size: 15px; }
+    .item span small { display: block; color: var(--muted); font-size: 13px; }
+    .ped-bot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--rule); padding-top: 12px; }
+    .ped-bot .tot { font-weight: 700; color: var(--gold-l); }
+    .ped-bot a { color: var(--ivory); text-decoration-color: var(--gold-d); text-underline-offset: 4px; font-size: 15px; }
+    .rastreio { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+    .rastreio b { color: var(--ivory); font-weight: 500; letter-spacing: .03em; }
+    .vazio { color: var(--muted); }
+    .visita { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .visita small { display: block; color: var(--muted); font-size: 14px; }
+    .quem { color: var(--muted); font-size: 15px; margin-bottom: 4px; }
+    .quem b { color: var(--ivory); font-weight: 500; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    @media (max-width: 520px) { .row2 { grid-template-columns: 1fr; gap: 0; } }
+  </style>
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+  <header><a class="logo" href="/" aria-label="LauSemijoias"><img src="img/marca-icone.svg" alt=""><span>SEMI JÓIAS</span></a><a class="voltar" href="/">Voltar para a loja</a></header>
+  <main id="out" aria-live="polite"><h1>Minha conta</h1><p class="lead">Carregando…</p></main>
+  <script src="loja-config.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const CFG = window.LOJA_CONFIG || {};
+      const FORM_KEY = 'lauSemijoiasCliente'; // o mesmo que o checkout da loja lê (loja.js)
+      const out = document.getElementById('out');
+      const $ = (id) => document.getElementById(id);
+      const money = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const digits = (s) => String(s || '').replace(/\D/g, '');
+      const SP = { timeZone: 'America/Sao_Paulo' };
+      const dataCurta = (iso) => new Date(iso).toLocaleDateString('pt-BR', { ...SP, day: '2-digit', month: 'short', year: 'numeric' }).replace(/ de /g, ' ').replace('.', '');
+      const whats = CFG.whatsapp ? `https://wa.me/${digits(CFG.whatsapp)}` : '';
+      const STATUS = {
+        aguardando_pagamento: ['Aguardando pagamento', 'warn'],
+        pago: ['Pago · separando as peças', 'ok'],
+        enviado: ['A caminho', 'ok'],
+        entregue: ['Entregue', ''],
+        cancelado: ['Cancelado', 'off'],
+        problema: ['A Lau vai falar com você', 'warn'],
+      };
+
+      let sb = null;
+      let emailPendente = '';
+
+      function lerCliente() { try { return JSON.parse(localStorage.getItem(FORM_KEY) || '{}'); } catch { return {}; } }
+      function gravarCliente(c) { try { localStorage.setItem(FORM_KEY, JSON.stringify(c)); } catch {} }
+
+      function erroAmigavel(e) {
+        const m = String((e && e.message) || e || '');
+        if (/rate limit|security purposes|after \d+ seconds/i.test(m)) return 'Já mandamos um código há pouco. Espere um minuto e peça de novo.';
+        if (/expired|invalid|otp/i.test(m)) return 'Código errado ou vencido. Confira os números ou peça um novo.';
+        if (/signups not allowed|not allowed/i.test(m)) return 'O cadastro ainda não está liberado. Fale com a Lau pelo WhatsApp.';
+        if (/Failed to fetch|NetworkError|network/i.test(m)) return 'Sem conexão. Confira a internet e tente de novo.';
+        return 'Não deu certo agora. Tente de novo em instantes.';
+      }
+
+      function carregarSupabaseJs() {
+        if (window.supabase && window.supabase.createClient) return Promise.resolve();
+        return new Promise((res, rej) => {
+          const s = document.createElement('script');
+          // Mesma versão fixa e o mesmo hash do painel (painel-dados.js).
+          s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js';
+          s.integrity = 'sha384-7i/4BYWz4Mn+lJfg2HWfEPfZQ7tmFKF3CTSKlXBpxWjNlLjcg+T6smpHG4gLmU1u';
+          s.crossOrigin = 'anonymous';
+          s.onload = res;
+          s.onerror = () => rej(new Error('Failed to fetch'));
+          document.head.appendChild(s);
+        });
+      }
+
+      // ---------- Entrar ----------
+      function telaEmail(msg) {
+        const c = lerCliente();
+        out.innerHTML = `
+          <h1>Minha conta</h1>
+          <p class="lead">Acompanhe seus pedidos e suas visitas marcadas. Digite o e-mail que você usou na compra: mandamos um código para você entrar, sem senha.</p>
+          <form class="box" id="fEmail" novalidate>
+            <div class="field"><label for="email">Seu e-mail</label><input id="email" type="email" autocomplete="email" inputmode="email" value="${esc(emailPendente || c.email || '')}" required></div>
+            ${msg ? `<p class="msg erro" role="alert">${esc(msg)}</p>` : ''}
+            <button class="btn" type="submit" id="bEmail">Receber o código</button>
+          </form>
+          <p class="vazio">Ainda não comprou? Tudo bem: a conta é criada assim que você entra, e as próximas compras com este e-mail aparecem aqui.</p>`;
+        $('fEmail').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const email = $('email').value.trim().toLowerCase();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return telaEmail('Confira o e-mail.');
+          $('bEmail').disabled = true; $('bEmail').textContent = 'Enviando…';
+          const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: `${location.origin}/conta` } });
+          emailPendente = email;
+          if (error) return telaEmail(erroAmigavel(error));
+          telaCodigo();
+        });
+      }
+
+      function telaCodigo(msg) {
+        out.innerHTML = `
+          <h1>Confira seu e-mail</h1>
+          <p class="lead">Mandamos um código para <b style="color:var(--ivory)">${esc(emailPendente)}</b>. Se não aparecer em um minuto, olhe na caixa de spam.</p>
+          <form class="box" id="fCodigo" novalidate>
+            <div class="field"><label for="codigo">Código</label><input id="codigo" class="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></div>
+            ${msg ? `<p class="msg erro" role="alert">${esc(msg)}</p>` : ''}
+            <button class="btn" type="submit" id="bCodigo">Entrar</button>
+            <button class="btn link" type="button" id="bTrocar">Usar outro e-mail</button>
+          </form>`;
+        $('codigo').focus();
+        $('bTrocar').addEventListener('click', () => telaEmail());
+        $('fCodigo').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const token = digits($('codigo').value);
+          if (token.length < 6) return telaCodigo('Digite os números do código.');
+          $('bCodigo').disabled = true; $('bCodigo').textContent = 'Entrando…';
+          const { error } = await sb.auth.verifyOtp({ email: emailPendente, token, type: 'email' });
+          if (error) return telaCodigo(erroAmigavel(error));
+          iniciar();
+        });
+      }
+
+      // ---------- Conta ----------
+      function cardPedido(p) {
+        const [txt, cls] = STATUS[p.status] || STATUS.aguardando_pagamento;
+        return `<div class="box">
+          <div class="ped-top"><div><b>Pedido ${esc(p.numero)}</b> <small>· ${esc(dataCurta(p.criado_em))}</small></div><span class="st ${cls}">${esc(txt)}</span></div>
+          <div class="itens">${(p.itens || []).map(i => `<div class="item"><span class="th">${i.foto ? `<img src="${esc(i.foto)}" alt="" loading="lazy">` : ''}</span><span>${esc(i.nome)}<small>${esc(i.codigo)}</small></span><b>${money(i.preco)}</b></div>`).join('')}</div>
+          ${p.rastreio ? `<p class="rastreio">Rastreio: <b>${esc(p.rastreio)}</b></p>` : ''}
+          <div class="ped-bot"><span>${esc(p.entrega || '')} · <span class="tot">${money(p.total)}</span></span><a href="/pedido?id=${encodeURIComponent(p.id)}">Ver detalhes</a></div>
+        </div>`;
+      }
+
+      function cardVisita(v) {
+        const d = new Date(v.inicio);
+        const quando = d.toLocaleDateString('pt-BR', { ...SP, weekday: 'long', day: 'numeric', month: 'long' });
+        const hora = d.toLocaleTimeString('pt-BR', { ...SP, hour: '2-digit', minute: '2-digit' });
+        const futura = d > new Date() && v.status === 'marcada';
+        const [txt, cls] = v.status === 'cancelada' ? ['Cancelada', 'off'] : futura ? ['Marcada', 'ok'] : ['Já aconteceu', ''];
+        return `<div class="box visita"><div><b>${esc(quando.charAt(0).toUpperCase() + quando.slice(1))}, às ${esc(hora)}</b>
+          <small>${v.pedido ? `Retirada do pedido ${esc(v.pedido)}` : v.peca ? `Para ver a peça ${esc(v.peca)}` : 'Visita para ver as peças'}</small></div><span class="st ${cls}">${txt}</span></div>`;
+      }
+
+      function formDados(d) {
+        const e = d.endereco || {};
+        return `<form class="box" id="fDados" novalidate>
+          <p class="vazio" style="margin-bottom:14px">Ficam salvos para a próxima compra já vir preenchida.</p>
+          <div class="field"><label for="nome">Nome completo</label><input id="nome" autocomplete="name" value="${esc(d.nome || '')}"></div>
+          <div class="field"><label for="whats">WhatsApp</label><input id="whats" type="tel" inputmode="tel" autocomplete="tel" placeholder="(31) 99999-9999" value="${esc(d.whatsapp || '')}"></div>
+          <div class="row2">
+            <div class="field"><label for="cep">CEP</label><input id="cep" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000" maxlength="9" value="${esc(e.cep ? `${e.cep.slice(0, 5)}-${e.cep.slice(5)}` : '')}"></div>
+            <div class="field"><label for="numero">Número</label><input id="numero" inputmode="numeric" value="${esc(e.numero || '')}"></div>
+          </div>
+          <div class="field"><label for="comp">Complemento</label><input id="comp" autocomplete="address-line2" placeholder="Opcional" value="${esc(e.complemento || '')}"></div>
+          <p class="msg" id="mDados" role="status"></p>
+          <button class="btn" type="submit" id="bDados">Salvar meus dados</button>
+        </form>`;
+      }
+
+      async function telaConta(user) {
+        out.innerHTML = `<h1>Minha conta</h1><p class="lead">Buscando seus pedidos…</p>`;
+        const [rp, rv] = await Promise.all([sb.rpc('meus_pedidos'), sb.rpc('minhas_visitas')]);
+        if (rp.error) console.error(rp.error);
+        const pedidos = rp.data || [];
+        const visitas = rv.data || [];
+
+        // Dados para o checkout: o que está salvo na conta, completado com o que este aparelho já lembrava.
+        const local = lerCliente();
+        const meta = user.user_metadata || {};
+        const dados = { nome: meta.nome || local.nome || '', whatsapp: meta.whatsapp || local.whatsapp || '', endereco: meta.endereco || local.endereco || null };
+        gravarCliente({ ...local, ...dados, email: user.email });
+
+        const proximas = visitas.filter(v => v.status === 'marcada' && new Date(v.inicio) > new Date()).reverse();
+        const outras = visitas.filter(v => !proximas.includes(v)).slice(0, 10);
+        const primeiroNome = String(dados.nome || '').trim().split(/\s+/)[0];
+
+        out.innerHTML = `
+          <h1>${primeiroNome ? `Olá, ${esc(primeiroNome)}` : 'Minha conta'}</h1>
+          <p class="quem">Entrou como <b>${esc(user.email)}</b></p>
+          <button class="btn link" id="bSair" type="button">Sair</button>
+          ${rp.error ? `<p class="msg erro" role="alert">Não conseguimos buscar seus pedidos agora. Atualize a página em instantes.</p>` : ''}
+
+          <h2>Meus pedidos</h2>
+          ${pedidos.length ? pedidos.map(cardPedido).join('') : `<div class="box"><p class="vazio">Nenhum pedido com este e-mail ainda. Quando você comprar no site usando <b style="color:var(--ivory)">${esc(user.email)}</b>, ele aparece aqui.</p></div><a class="btn" href="/#colecao">Ver a coleção</a>`}
+
+          ${proximas.length || outras.length ? `<h2>Minhas visitas</h2>${proximas.map(cardVisita).join('')}${outras.map(cardVisita).join('')}` : ''}
+
+          <h2>Meus dados</h2>
+          ${formDados(dados)}
+          ${whats ? `<p class="vazio">Precisa mudar algo num pedido? <a style="color:var(--ivory)" href="${whats}" target="_blank" rel="noopener">Fale com a Lau pelo WhatsApp</a>.</p>` : ''}`;
+
+        $('bSair').addEventListener('click', async () => { await sb.auth.signOut(); emailPendente = ''; telaEmail(); });
+        $('cep').addEventListener('input', (e) => { const d = digits(e.target.value).slice(0, 8); e.target.value = d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d; });
+        $('fDados').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const m = $('mDados');
+          const cep = digits($('cep').value);
+          const novo = {
+            nome: $('nome').value.trim(),
+            whatsapp: $('whats').value.trim(),
+            endereco: cep.length === 8 ? { cep, numero: $('numero').value.trim(), complemento: $('comp').value.trim() } : null,
+          };
+          if (cep && cep.length !== 8) { m.className = 'msg erro'; m.textContent = 'O CEP tem 8 números.'; return; }
+          $('bDados').disabled = true;
+          const { error } = await sb.auth.updateUser({ data: novo });
+          $('bDados').disabled = false;
+          if (error) { m.className = 'msg erro'; m.textContent = erroAmigavel(error); return; }
+          gravarCliente({ ...lerCliente(), ...novo, email: user.email });
+          m.className = 'msg ok'; m.textContent = 'Dados salvos. Na próxima compra eles já vêm preenchidos.';
+        });
+      }
+
+      async function iniciar() {
+        if (!CFG.supabaseUrl || !CFG.supabaseAnonKey) {
+          out.innerHTML = `<h1>Minha conta</h1><p class="lead">A área da cliente ainda não está ligada.</p><a class="btn" href="/">Voltar para a loja</a>`;
+          return;
+        }
+        try {
+          if (!sb) {
+            await carregarSupabaseJs();
+            // Chave própria: o login da cliente não mistura com o login do painel da Lau no mesmo navegador.
+            sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {
+              auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'lau-cliente-auth' },
+            });
+          }
+          const { data } = await sb.auth.getUser();
+          if (data && data.user) return telaConta(data.user);
+          telaEmail();
+        } catch (e) {
+          out.innerHTML = `<h1>Minha conta</h1><p class="msg erro" role="alert">${esc(erroAmigavel(e))}</p><button class="btn" onclick="location.reload()">Tentar de novo</button>`;
+        }
+      }
+      iniciar();
+    })();
+  </script>
+</body>
+</html>

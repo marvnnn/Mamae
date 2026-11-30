@@ -79,6 +79,9 @@
     .nav a:hover { color: var(--ivory); }
     .bag-btn { justify-self: end; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 500; padding: 8px 0; }
     .bag-btn svg { width: 22px; height: 22px; }
+    .conta-btn { display: inline-flex; align-items: center; padding: 8px 2px; color: var(--ivory); }
+    .conta-btn svg { width: 22px; height: 22px; }
+    .conta-btn:hover { color: var(--gold-l); }
     .bag-btn .n { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--gold); color: var(--velvet); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; transition: transform .25s; }
     .bag-btn .n[data-zero] { background: var(--raise); color: var(--muted); }
     .bag-btn .n.bump { transform: scale(1.25); }
@@ -508,6 +511,9 @@
       <a class="guia-btn" href="#medir-anel" aria-haspopup="dialog">
         <span class="l-long">Tamanho do anel</span><span class="l-curto">Aro</span>
       </a>
+      <a class="conta-btn" href="/conta" aria-label="Minha conta: meus pedidos" title="Minha conta">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.3-6 8-6s6.8 2 8 6"/></svg>
+      </a>
       <button class="bag-btn" id="openBag" aria-label="Abrir sacola">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
         <span class="n" id="bagCount" data-zero>0</span>
@@ -641,7 +647,7 @@
     <div class="wrap">
       <div class="foot-grid">
         <div class="foot-brand"><img src="img/marca.svg" alt="LauSemijoias"></div>
-        <div><h4>Atendimento</h4><ul><li id="footContact">Pelo WhatsApp da Lau</li><li><a href="mailto:contatompmateus@gmail.com">contatompmateus@<wbr>gmail.com</a></li><li id="footInsta"></li><li>Brumadinho, MG</li></ul></div>
+        <div><h4>Atendimento</h4><ul><li id="footContact">Pelo WhatsApp da Lau</li><li><a href="mailto:contatompmateus@gmail.com">contatompmateus@<wbr>gmail.com</a></li><li id="footInsta"></li><li>Brumadinho, MG</li><li><a href="/conta">Minha conta e pedidos</a></li></ul></div>
         <div><h4>Entrega</h4><ul><li>Brumadinho: R$ 5</li><li>Brasil: Correios (PAC e SEDEX)</li><li>Retirada grátis em Brumadinho, com <a href="/agendar" data-agendar aria-haspopup="dialog">horário marcado</a></li></ul></div>
         <div><h4>Pagamento</h4><ul><li id="footPix">Pix</li><li>Cartão em até 6x</li></ul>
           <div class="mp-selo" role="img" aria-label="Pagamento seguro processado pelo Mercado Pago">
