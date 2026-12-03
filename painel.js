@@ -323,8 +323,8 @@
         <span></span>
       </div>
       <div class="row2">
-        <label class="field"><span>Preço de venda</span><span class="money"><input class="inp" id="ePreco" inputmode="decimal" value="${moneyInput(E.p.preco)}" placeholder="0,00"></span></label>
-        <label class="field"><span>Custo</span><span class="money"><input class="inp" id="eCusto" inputmode="decimal" value="${moneyInput(E.p.custo)}" placeholder="0,00"></span><small>Só você vê.</small></label>
+        <label class="field"><span>Preço de venda</span><span class="money"><input class="inp" id="ePreco" inputmode="decimal" value="${moneyInput(E.p.preco)}" placeholder="0,00"></span><small>Preenche sozinho com o custo × ${MARGEM}.</small></label>
+        <label class="field"><span>Custo</span><span class="money"><input class="inp" id="eCusto" inputmode="decimal" value="${moneyInput(E.p.custo)}" placeholder="0,00"></span><small>Só você vê. Preenche sozinho com a venda ÷ ${MARGEM}.</small></label>
       </div>
       ${nuvem() && temColunaPromo() ? `<label class="field"><span>Promoção (%)</span><input class="inp" id="ePromo" inputmode="numeric" value="${esc(E.p.promo_pct || '')}" placeholder="Sem promoção" style="max-width:140px"><small>De 1 a 90. Deixe vazio para tirar da promoção. A peça aparece em Promoções na loja com o preço cheio riscado.</small></label>` : ''}
       <label class="field"><span>Descrição</span><textarea class="inp" id="eDesc" maxlength="600" placeholder="Tamanho, pedra, fecho, como usar…">${esc(E.p.descricao)}</textarea></label>
@@ -333,6 +333,7 @@
        ${!novo && st === 'disponivel' ? `<button class="btn line" data-act="venderJa" data-id="${esc(E.p.id)}">Vender no balcão</button>` : ''}
        ${!novo && st !== 'vendido' ? `<button class="btn quiet" data-act="excluir" aria-label="Excluir peça">${I.lixo}Excluir</button>` : ''}`);
     renderFotos();
+    ligarMargem();
     if (novo) $('eNome').focus();
     // Enquanto ela não mexer no código, a sugestão acompanha o tipo escolhido.
     let sugestao = novo ? $('eCodigo').value : null;
@@ -340,6 +341,26 @@
       E.p.tipo = e.target.value;
       if (novo && $('eCodigo').value === sugestao) { sugestao = codigoPrevisto(E.p.tipo); $('eCodigo').value = sugestao; }
     });
+  }
+
+  // A venda é o custo × MARGEM. Ao digitar um dos dois, o outro se preenche,
+  // desde que esteja vazio ou tenha sido preenchido sozinho: um valor que ela
+  // digitou à mão nunca é sobrescrito.
+  const MARGEM = 3;
+  function ligarMargem() {
+    const venda = $('ePreco'), custo = $('eCusto');
+    const bate = (v, c) => v > 0 && c > 0 && Math.abs(v - c * MARGEM) < 0.01;
+    let auto = bate(parseMoney(venda.value), parseMoney(custo.value)) ? venda : null;
+    const ligar = (de, para, conta) => de.addEventListener('input', () => {
+      if (para.value.trim() && auto !== para) return;
+      const n = parseMoney(de.value);
+      para.value = n > 0 ? moneyInput(Math.round(conta(n) * 100) / 100) : '';
+      auto = para;
+    });
+    ligar(custo, venda, (c) => c * MARGEM);
+    ligar(venda, custo, (v) => v / MARGEM);
+    // O campo que ela digita deixa de ser automático (captura roda antes).
+    for (const el of [venda, custo]) el.addEventListener('input', () => { if (auto === el) auto = null; }, true);
   }
 
   function codigoPrevisto(tipo) {
