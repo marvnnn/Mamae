@@ -273,7 +273,7 @@ function montarLembreteSacola(sacola, pecas, siteUrl) {
   const link = (p) => `${base}/peca/${encodeURIComponent(p.codigo)}`;
   const nome = primeiroNome(sacola.nome);
   const assunto = pecas.length === 1 ? `${pecas[0].nome} ainda está esperando por você · LauSemijoias` : 'Suas peças ainda estão na sacola · LauSemijoias';
-  const corpo = `${pecas.length === 1 ? 'A peça que você escolheu ainda está' : 'As peças que você escolheu ainda estão'} à venda, mas a sacola não reserva: cada peça é única e sai da vitrine quando alguém compra.`;
+  const corpo = `${pecas.length === 1 ? 'A peça que você escolheu ainda está' : 'As peças que você escolheu ainda estão'} à venda, mas a sacola não reserva: quando a peça acaba, ela sai da vitrine.`;
   const fim = 'Este é o único lembrete que mandamos sobre esta sacola.';
   const miolo = `
     <p style="margin:0 0 12px;color:#f3efe6;font-size:16px">${nome ? `Olá, ${esc(nome)}!` : 'Olá!'}</p>

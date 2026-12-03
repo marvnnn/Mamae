@@ -642,3 +642,152 @@ create policy "admin altera ajustes da loja" on ajustes_loja for update using (i
 create policy "admin apaga ajustes da loja" on ajustes_loja for delete using (is_admin());
 
 notify pgrst, 'reload schema';
+
+-- ---------- Quantidade em estoque (03/12/2026) ----------
+-- quantidade: unidades iguais que a Lau tem da peça. Cada venda (site ou balcão) tira uma.
+-- status continua dizendo se a peça está à venda: 'vendido' exatamente quando quantidade = 0.
+-- A loja vende uma unidade de cada peça por pedido; no balcão dá para vender várias (p_ids repete o id).
+-- Enquanto uma cliente paga no site, a peça inteira fica reservada (como antes), mesmo que sobrem unidades.
+alter table produtos add column if not exists quantidade integer not null default 1 check (quantidade >= 0);
+update produtos set quantidade = 0 where status = 'vendido' and quantidade <> 0;  -- não mexe em atualizado_em
+
+-- Mantém status e quantidade combinados: o painel só altera a quantidade (ex.: chegaram mais unidades).
+create or replace function privado.ajustar_status_produto() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if tg_op = 'INSERT' and new.status = 'vendido' then
+    new.quantidade := 0;               -- importação de backup: peça já vendida
+  elsif new.quantidade = 0 then
+    new.status := 'vendido'; new.reservado_ate := null;
+  elsif new.status = 'vendido' then
+    new.status := 'disponivel'; new.reservado_ate := null;  -- reposição de peça esgotada
+  end if;
+  return new;
+end $$;
+revoke execute on function privado.ajustar_status_produto() from public, anon, authenticated;
+drop trigger if exists produtos_ajustar_status on produtos;
+create trigger produtos_ajustar_status before insert or update on produtos
+  for each row execute function privado.ajustar_status_produto();
+
+-- Pagamento confirmado: tira uma unidade de cada peça do pedido.
+create or replace function confirmar_pagamento(p_pedido uuid, p_payment text, p_status text)
+returns text language plpgsql security definer set search_path = public as $$
+declare
+  ped pedidos;
+  conflito integer;
+begin
+  select * into ped from pedidos where id = p_pedido for update;
+  if not found then return 'nao_encontrado'; end if;
+  if ped.status in ('pago', 'enviado', 'entregue', 'problema') then return 'ja_pago'; end if;
+
+  if ped.status = 'cancelado' or exists (select 1 from pedido_itens where pedido_id = p_pedido and produto_id is null) then
+    update pedidos set status = 'problema', mp_payment_id = p_payment, mp_status = p_status, pago_em = now(),
+      observacao = 'Pago, mas o pedido tinha sido cancelado ou uma peça foi excluída. Devolver o valor pelo Mercado Pago ou combinar troca.'
+    where id = p_pedido;
+    return 'conflito';
+  end if;
+
+  perform 1 from produtos where id in (select produto_id from pedido_itens where pedido_id = p_pedido) for update;
+  select count(*) into conflito from produtos p
+  join pedido_itens i on i.produto_id = p.id and i.pedido_id = p_pedido
+  where p.status = 'vendido' or p.quantidade < 1;
+
+  if conflito > 0 then
+    update pedidos set status = 'problema', mp_payment_id = p_payment, mp_status = p_status, pago_em = now(),
+      observacao = 'Pago, mas uma ou mais peças já tinham sido vendidas. Devolver o valor pelo Mercado Pago ou combinar troca.'
+    where id = p_pedido;
+    return 'conflito';
+  end if;
+
+  update produtos set quantidade = quantidade - 1,
+    status = case when quantidade <= 1 then 'vendido' else 'disponivel' end, reservado_ate = null, atualizado_em = now()
+  where id in (select produto_id from pedido_itens where pedido_id = p_pedido);
+  update pedidos set status = 'pago', mp_payment_id = p_payment, mp_status = p_status, pago_em = now() where id = p_pedido;
+  insert into vendas (origem, pedido_id, cliente, itens, subtotal, desconto, total, pagamento)
+  select 'online', ped.id, ped.cliente_nome,
+    (select jsonb_agg(jsonb_build_object('produto_id', p.id, 'codigo', p.codigo, 'nome', p.nome, 'tipo', p.tipo, 'preco', i.preco, 'custo', p.custo))
+       from pedido_itens i join produtos p on p.id = i.produto_id where i.pedido_id = ped.id),
+    ped.subtotal, coalesce(ped.desconto, 0), ped.total,
+    case ped.pagamento when 'pix' then 'Pix (Mercado Pago)' when 'cartao' then 'Cartão (Mercado Pago)' else 'Mercado Pago' end;
+  return 'ok';
+end $$;
+revoke execute on function confirmar_pagamento(uuid, text, text) from public, anon, authenticated;
+grant execute on function confirmar_pagamento(uuid, text, text) to service_role;
+
+-- Venda no balcão: p_ids pode repetir a mesma peça, uma vez por unidade vendida.
+create or replace function privado.vender_balcao(p_ids uuid[], p_cliente text, p_desconto numeric, p_pagamento text, p_parcelas integer)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare
+  v_id uuid;
+  v_faltando integer;
+  v_sub numeric;
+  v_desc numeric;
+  v_itens jsonb;
+begin
+  if not is_admin() then raise exception 'sem permissão' using errcode = '42501'; end if;
+  if coalesce(array_length(p_ids, 1), 0) = 0 then raise exception 'venda sem peças'; end if;
+  if array_length(p_ids, 1) > 200 then raise exception 'peças demais numa venda'; end if;
+  if p_pagamento not in ('Pix', 'Dinheiro', 'Débito', 'Crédito') then raise exception 'forma de pagamento inválida'; end if;
+
+  perform 1 from produtos where id = any(p_ids) for update;
+  select count(*) into v_faltando
+  from (select i as id, count(*) as n from unnest(p_ids) as i group by i) c
+  where not exists (
+    select 1 from produtos p
+    where p.id = c.id and p.quantidade >= c.n
+      and (p.status = 'disponivel' or (p.status = 'reservado' and p.reservado_ate < now()))
+  );
+  if v_faltando > 0 then
+    raise exception 'indisponivel' using hint = 'Uma ou mais peças já foram vendidas, não têm tantas unidades ou estão reservadas num pagamento online.';
+  end if;
+
+  select sum(p.preco), jsonb_agg(jsonb_build_object('produto_id', p.id, 'codigo', p.codigo, 'nome', p.nome, 'tipo', p.tipo, 'preco', p.preco, 'custo', p.custo))
+    into v_sub, v_itens
+  from unnest(p_ids) as i join produtos p on p.id = i;
+  v_desc := least(greatest(coalesce(p_desconto, 0), 0), v_sub);
+
+  update produtos p set quantidade = p.quantidade - c.n,
+    status = case when p.quantidade - c.n = 0 then 'vendido' else 'disponivel' end, reservado_ate = null, atualizado_em = now()
+  from (select i as id, count(*) as n from unnest(p_ids) as i group by i) c
+  where p.id = c.id;
+  insert into vendas (origem, cliente, itens, subtotal, desconto, total, pagamento, parcelas)
+  values ('balcao', left(coalesce(p_cliente, ''), 120), v_itens, v_sub, v_desc, v_sub - v_desc, p_pagamento,
+          case when p_pagamento = 'Crédito' then least(greatest(coalesce(p_parcelas, 1), 1), 12) else 1 end)
+  returning id into v_id;
+  return v_id;
+end $$;
+revoke execute on function privado.vender_balcao(uuid[], text, numeric, text, integer) from public, anon;
+grant execute on function privado.vender_balcao(uuid[], text, numeric, text, integer) to authenticated;
+
+-- Desfaz uma venda de balcão: devolve uma unidade por item (o gatilho põe a peça esgotada de volta à venda).
+create or replace function privado.cancelar_venda_balcao(p_venda uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  v vendas;
+begin
+  if not is_admin() then raise exception 'sem permissão' using errcode = '42501'; end if;
+  select * into v from vendas where id = p_venda for update;
+  if not found then raise exception 'venda não encontrada'; end if;
+  if v.origem <> 'balcao' then raise exception 'vendas online são canceladas pelo Mercado Pago'; end if;
+  update produtos p set quantidade = p.quantidade + c.n, atualizado_em = now()
+  from (select (x->>'produto_id')::uuid as id, count(*) as n from jsonb_array_elements(v.itens) as x
+        where x->>'produto_id' is not null group by 1) c
+  where p.id = c.id;
+  delete from vendas where id = p_venda;
+end $$;
+revoke execute on function privado.cancelar_venda_balcao(uuid) from public, anon;
+grant execute on function privado.cancelar_venda_balcao(uuid) to authenticated;
+
+-- Vitrine: quantidade no fim (a loja mostra "3 unidades disponíveis"). A view pública é refeita para pegar a coluna nova.
+create or replace view privado.vitrine as
+  select id, codigo, nome, tipo, material, descricao, preco, fotos, criado_em, (status = 'vendido') as vendida,
+         promo_pct, round(preco * (100 - coalesce(promo_pct, 0)) / 100, 2) as preco_promo, quantidade
+  from produtos
+  where status = 'disponivel' or (status = 'reservado' and reservado_ate < now())
+     or (status = 'vendido' and atualizado_em > now() - interval '60 days');
+create or replace view public.vitrine with (security_invoker = true) as select * from privado.vitrine;
+revoke all on public.vitrine from anon, authenticated;
+grant select on public.vitrine to anon, authenticated, service_role;
+grant select on privado.vitrine to anon, authenticated, service_role;
+
+notify pgrst, 'reload schema';

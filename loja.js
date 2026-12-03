@@ -24,6 +24,7 @@
     Bracelete: '<path d="M20 60a30 22 0 1 1 60 0"/><path d="M26 60a24 16 0 1 1 48 0"/>',
     Conjunto: '<path d="M22 22 Q50 70 78 22"/><circle cx="50" cy="46" r="4"/><circle cx="30" cy="74" r="6"/><circle cx="70" cy="74" r="6"/>',
     Piercing: '<path d="M38 60a12 12 0 1 1 24 0"/><circle cx="38" cy="62" r="3"/><circle cx="62" cy="62" r="3"/>',
+    Relógio: '<circle cx="50" cy="52" r="17"/><path d="M50 43v9l6 4"/><path d="M41 37l3-19h12l3 19M41 67l3 19h12l3-19"/>',
   };
   const art = (type) => `<span class="art" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke="#C9A84C" stroke-width="1.6" stroke-linecap="round">${ART[type] || ART.Anel}</svg></span>`;
   const photo = (p, i = 0) => (p.fotos && p.fotos[i])
@@ -35,7 +36,7 @@
 
   let products = [];
   let bag = [];
-  const view = { type: 'Todas', q: '', sort: 'recent' };
+  const view = { type: 'Todas', mat: 'Todos', q: '', sort: 'recent' };
   const checkout = { step: 'bag', cep: '', addr: null, opts: [], ship: null, loadingShip: false, shipError: '', paying: false, payError: '', pag: 'pix', cupom: null, cupomTxt: '', cupomErro: '', cupomBusy: false };
   let pixPct = 0; // desconto no Pix (%), definido pela Lau no painel
   let cliente = {};
@@ -54,7 +55,7 @@
       return {
         id: p.id, code: p.codigo, name: p.nome, type: p.tipo, material: p.material,
         description: p.descricao || '', sellPrice: promo ? Number(p.preco_promo) : Number(p.preco), fullPrice: Number(p.preco), promoPct: promo ? pct : 0,
-        createdAt: p.criado_em, fotos: p.fotos || [], sold: !!p.vendida,
+        createdAt: p.criado_em, fotos: p.fotos || [], sold: !!p.vendida, qty: p.quantidade == null ? 1 : Number(p.quantidade) || 0,
       };
     });
   }
@@ -86,6 +87,7 @@
       items = raw.filter(p => (p.status || 'available') === 'available').map(p => ({
         id: p.id, code: p.code, name: p.name, type: p.type, material: p.material,
         description: p.description || '', sellPrice: Number(p.sellPrice) || 0, createdAt: p.createdAt || '', fotos: p.fotos || [],
+        qty: p.quantity == null ? 1 : Number(p.quantity) || 0,
       }));
     }
     products = items;
@@ -110,18 +112,27 @@
   }
 
   // ---------- Vitrine ----------
-  const ORDER = ['Brinco', 'Colar', 'Anel', 'Pulseira', 'Bracelete', 'Conjunto', 'Piercing'];
-  const PLURAL = { Brinco: 'Brincos', Colar: 'Colares', Anel: 'Anéis', Pulseira: 'Pulseiras', Bracelete: 'Braceletes', Conjunto: 'Conjuntos', Piercing: 'Piercings' };
+  const ORDER = ['Brinco', 'Colar', 'Anel', 'Pulseira', 'Bracelete', 'Conjunto', 'Piercing', 'Relógio'];
+  const PLURAL = { Brinco: 'Brincos', Colar: 'Colares', Anel: 'Anéis', Pulseira: 'Pulseiras', Bracelete: 'Braceletes', Conjunto: 'Conjuntos', Piercing: 'Piercings', Relógio: 'Relógios' };
+  const ordem = (t) => { const i = ORDER.indexOf(t); return i < 0 ? ORDER.length : i; };
+  const MAT_ORDER = ['Prata 925', 'Prata 925 - R', 'Semi Joia', 'Aço'];
+  const ordemMat = (m) => { const i = MAT_ORDER.indexOf(m); return i < 0 ? MAT_ORDER.length : i; };
 
   function renderTabs() {
-    const types = [...new Set(products.map(p => p.type))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+    const types = [...new Set(products.map(p => p.type))].sort((a, b) => ordem(a) - ordem(b));
     $('tabs').innerHTML = ['Todas', ...types].map(t =>
       `<button class="tab" data-type="${esc(t)}" aria-pressed="${view.type === t}">${t === 'Todas' ? 'Todas' : esc(PLURAL[t] || t)}</button>`).join('');
+    // Filtro por material: só aparece quando a coleção tem mais de um material.
+    const mats = [...new Set(products.map(p => p.material).filter(Boolean))].sort((a, b) => ordemMat(a) - ordemMat(b) || a.localeCompare(b));
+    if (!mats.includes(view.mat)) view.mat = 'Todos';
+    $('mats').hidden = mats.length < 2;
+    $('mats').innerHTML = `<span class="mats-t">Material</span>` + ['Todos', ...mats].map(m =>
+      `<button class="tab mat-tab" data-mat="${esc(m)}" aria-pressed="${view.mat === m}">${m === 'Todos' ? 'Todos' : esc(m)}</button>`).join('');
   }
 
   function list() {
     const q = norm(view.q);
-    const l = products.filter(p => (view.type === 'Todas' || p.type === view.type) &&
+    const l = products.filter(p => (view.type === 'Todas' || p.type === view.type) && (view.mat === 'Todos' || p.material === view.mat) &&
       (!q || norm(p.name).includes(q) || norm(p.code).includes(q) || norm(p.description).includes(q)));
     const s = { recent: (a, b) => String(b.createdAt).localeCompare(String(a.createdAt)), 'price-asc': (a, b) => a.sellPrice - b.sellPrice, 'price-desc': (a, b) => b.sellPrice - a.sellPrice };
     return l.sort((a, b) => (a.sold - b.sold) || s[view.sort](a, b));
@@ -140,10 +151,13 @@
   // Peça cadastrada nos últimos 21 dias ganha o selo "Novo".
   const isNew = (p) => p.createdAt && (Date.now() - new Date(p.createdAt).getTime()) < 21 * 864e5;
 
+  // Quando alguma peça tem mais de uma unidade, a loja deixa de dizer que todas são únicas.
+  const todasUnicas = () => products.every(p => p.sold || p.qty <= 1);
+
   function renderCount(n) {
     const total = products.filter(p => !p.sold).length;
     $('collectionCount').textContent = !total ? 'Novas peças em breve.'
-      : n === total ? `${total} ${total === 1 ? 'peça disponível' : 'peças disponíveis'}. Cada uma é única.`
+      : n === total ? `${total} ${total === 1 ? 'peça disponível' : 'peças disponíveis'}.${todasUnicas() ? ' Cada uma é única.' : ''}`
       : `${n} de ${total} peças`;
   }
 
@@ -158,7 +172,9 @@
     }
     if (!l.length) {
       $('gridSetas').hidden = true;
-      $('grid').innerHTML = `<div class="empty"><h3>Nenhuma peça com esse nome</h3><p>Tente buscar pelo tipo da peça ou pelo código que aparece na etiqueta.</p></div>`;
+      $('grid').innerHTML = view.q
+        ? `<div class="empty"><h3>Nenhuma peça com esse nome</h3><p>Tente buscar pelo tipo da peça ou pelo código que aparece na etiqueta.</p></div>`
+        : `<div class="empty"><h3>Nenhuma peça com esse filtro</h3><p>Troque o tipo ou o material para ver outras peças.</p></div>`;
       return;
     }
     $('grid').innerHTML = l.map(card).join('');
@@ -176,7 +192,7 @@
     $('promocoes').hidden = !l.length;
     $('navPromo').hidden = !l.length;
     if (!l.length) return;
-    $('promoCount').textContent = `${l.length} ${l.length === 1 ? 'peça' : 'peças'} com desconto. Cada uma é única: quando é vendida, sai da vitrine.`;
+    $('promoCount').textContent = `${l.length} ${l.length === 1 ? 'peça' : 'peças'} com desconto. Quando a peça acaba, ela sai da vitrine.`;
     $('promoGrid').innerHTML = l.map(card).join('');
     setas('promo');
   }
@@ -244,7 +260,7 @@
         ${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}
         ${p.sold ? `
         <span class="price">Vendida</span>
-        <span class="inst">Esta peça já encontrou dona. Como cada peça é única, ela não volta para a vitrine.</span>
+        <span class="inst">Esta peça já encontrou dona e não está mais à venda.</span>
         <form class="avise" data-avise="${esc(p.id)}" novalidate>
           <p class="avise-tit">Me avise quando chegar ${esc(artigo(p.type))} parecid${fem(p.type) ? 'a' : 'o'}</p>
           ${avisoFeito[p.id] ? `<p class="notice">Combinado! Quando a Lau cadastrar ${esc(artigo(p.type))} nov${fem(p.type) ? 'a' : 'o'}, você recebe um e-mail (uma vez só).</p>` : `
@@ -259,7 +275,7 @@
         <button class="btn ghost" type="button" data-agendar data-peca="${esc(`${p.code} · ${p.name}`)}" aria-haspopup="dialog">Quero ver de perto</button>`}
         <button class="share" type="button" data-share="${esc(p.code || p.id)}" data-nome="${esc(p.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>Compartilhar</button>
         <ul>
-          <li>Peça única: depois de vendida, não volta para a vitrine.</li>
+          ${p.sold ? '' : p.qty > 1 ? `<li>${p.qty} unidades disponíveis.</li>` : '<li>Peça única: depois de vendida, não volta para a vitrine.</li>'}
           ${p.sold ? '' : `<li>Para reservar, é preciso comprar. A peça só fica guardada para você depois do pagamento.</li>
           <li>Quer ver antes? Marque uma visita com a Lau em ${esc(LOCAL.nome)}. A visita não reserva a peça.</li>`}
           <li>Entrega em ${esc(LOCAL.nome)} ${LOCAL.taxa ? `por ${money(LOCAL.taxa)}` : 'grátis'} ou Correios para o Brasil todo.</li>
@@ -703,9 +719,10 @@
     if (e.target.closest('[data-medir],[data-agendar]')) { closeAll(); return; } // fecha a ficha e segue para o guia de medida ou a agenda
     const sh = e.target.closest('[data-share]');
     if (sh) { compartilhar(sh); return; }
-    const t = e.target.closest('[data-type],[data-add],[data-open],[data-close],[data-step],[data-thumb],input[name="ship"]');
+    const t = e.target.closest('[data-type],[data-mat],[data-add],[data-open],[data-close],[data-step],[data-thumb],input[name="ship"]');
     if (!t) return;
     if (t.dataset.type) { view.type = t.dataset.type; renderTabs(); renderGrid(); $('grid').scrollLeft = 0; }
+    else if (t.dataset.mat) { view.mat = t.dataset.mat; renderTabs(); renderGrid(); $('grid').scrollLeft = 0; }
     else if (t.dataset.add) toggle(t.dataset.add);
     else if (t.dataset.open) openDetail(t.dataset.open);
     else if (t.dataset.thumb) openDetail(t.dataset.id, Number(t.dataset.thumb));

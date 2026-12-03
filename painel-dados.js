@@ -5,7 +5,8 @@
  *   - local: IndexedDB "LauSemiJoiasDB" deste navegador (o mesmo que a loja lê no modo prévia).
  *
  * Formato usado pela interface:
- *   produto = { id, codigo, nome, tipo, material, descricao, preco, custo, status, reservado_ate, fotos[], peso_g, criado_em }
+ *   produto = { id, codigo, nome, tipo, material, descricao, preco, custo, quantidade, status, reservado_ate, fotos[], peso_g, criado_em }
+ *     quantidade: unidades em estoque (0 = esgotada, status 'vendido')
  *     status: 'disponivel' | 'reservado' | 'vendido'
  *   venda = { id, origem, cliente, itens[{ produto_id, codigo, nome, tipo, preco, custo }], subtotal, desconto, total,
  *             pagamento, parcelas, criado_em }
@@ -17,12 +18,14 @@
   const TIPOS = [
     { label: 'Brinco', prefixo: 'B' }, { label: 'Colar', prefixo: 'C' }, { label: 'Anel', prefixo: 'A' },
     { label: 'Pulseira', prefixo: 'P' }, { label: 'Conjunto', prefixo: 'S' }, { label: 'Bracelete', prefixo: 'T' },
-    { label: 'Piercing', prefixo: 'G' },
+    { label: 'Piercing', prefixo: 'G' }, { label: 'Relógio', prefixo: 'R' },
   ];
-  const MATERIAIS = ['Prata 925', 'Prata 925 - R', 'Semi Joia'];
+  const MATERIAIS = ['Prata 925', 'Prata 925 - R', 'Semi Joia', 'Aço'];
   const PAGAMENTOS = ['Pix', 'Dinheiro', 'Débito', 'Crédito'];
 
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+  // Unidades em estoque. Peça de antes da quantidade existir: 1 se à venda, 0 se vendida.
+  const qtd = (p) => (p.quantidade == null ? (p.status === 'vendido' ? 0 : 1) : Math.max(0, Math.round(num(p.quantidade))));
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 
   function proximoCodigo(tipo, codigosUsados) {
@@ -99,12 +102,13 @@
     const deJoia = (j) => ({
       id: j.id, codigo: j.code || '', nome: j.name || '', tipo: j.type || '', material: j.material || '',
       descricao: j.description || '', preco: num(j.sellPrice), custo: num(j.costPrice),
+      quantidade: j.status === 'sold' ? 0 : Math.max(1, Math.round(num(j.quantity)) || 1),
       status: j.status === 'sold' ? 'vendido' : 'disponivel', reservado_ate: null,
       fotos: Array.isArray(j.fotos) ? j.fotos : [], peso_g: num(j.peso_g) || 30, criado_em: j.createdAt || '',
     });
     const paraJoia = (p) => ({
       id: p.id, code: p.codigo, name: p.nome, type: p.tipo, material: p.material, description: p.descricao || '',
-      sellPrice: num(p.preco), costPrice: num(p.custo), status: p.status === 'vendido' ? 'sold' : 'available',
+      sellPrice: num(p.preco), costPrice: num(p.custo), quantity: qtd(p), status: qtd(p) > 0 ? 'available' : 'sold',
       fotos: p.fotos || [], peso_g: num(p.peso_g) || 30, createdAt: p.criado_em || new Date().toISOString(),
     });
     const deVenda = (s) => ({
@@ -149,15 +153,20 @@
       async vender({ ids, cliente, desconto, pagamento, parcelas }) {
         return tx(['jewelry', 'sales'], 'readwrite', async (t) => {
           const st = t.objectStore('jewelry');
+          // ids pode repetir a mesma peça: cada repetição é uma unidade vendida.
+          const conta = {};
+          for (const id of ids) conta[id] = (conta[id] || 0) + 1;
           const joias = [];
-          for (const id of [...new Set(ids)]) {
+          for (const id of Object.keys(conta)) {
             const j = await req(st.get(id));
-            if (!j || j.status === 'sold') throw new Error('Uma das peças já foi vendida. Atualize a lista.');
-            joias.push(j);
+            const tem = j ? qtd(deJoia(j)) : 0;
+            if (tem < conta[id]) throw new Error('Uma das peças já foi vendida ou não tem tantas unidades. Atualize a lista.');
+            for (let k = 0; k < conta[id]; k++) joias.push(j);
+            const resta = tem - conta[id];
+            await req(st.put({ ...j, quantity: resta, status: resta > 0 ? 'available' : 'sold' }));
           }
           const subtotal = joias.reduce((s, j) => s + num(j.sellPrice), 0);
           const desc = Math.min(Math.max(num(desconto), 0), subtotal);
-          for (const j of joias) await req(st.put({ ...j, status: 'sold' }));
           const venda = {
             id: Date.now().toString(), date: new Date().toISOString(), customer: cliente || '',
             items: joias.map(j => ({ id: j.id, code: j.code, name: j.name, type: j.type, material: j.material, sellPrice: num(j.sellPrice), costPrice: num(j.costPrice) })),
@@ -173,7 +182,7 @@
           const st = t.objectStore('jewelry');
           for (const i of v.itens) {
             const j = i.produto_id && await req(st.get(i.produto_id));
-            if (j) await req(st.put({ ...j, status: 'available' }));
+            if (j) await req(st.put({ ...j, quantity: qtd(deJoia(j)) + 1, status: 'available' }));
           }
           await req(t.objectStore('sales').delete(v.id));
         });
@@ -247,7 +256,7 @@
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
     });
     const ok = async (p) => { const { data, error } = await p; if (error) throw new Error(erroAmigavel(error)); return data; };
-    const mapProduto = (p) => ({ ...p, preco: num(p.preco), custo: num(p.custo), fotos: p.fotos || [] });
+    const mapProduto = (p) => ({ ...p, preco: num(p.preco), custo: num(p.custo), quantidade: qtd(p), fotos: p.fotos || [], temQuantidade: 'quantidade' in p });
     const mapVenda = (v) => ({ ...v, subtotal: num(v.subtotal), desconto: num(v.desconto), total: num(v.total), itens: (v.itens || []).map(i => ({ ...i, preco: num(i.preco), custo: num(i.custo) })) });
     const caminhoFoto = (url) => { const i = String(url).indexOf('/object/public/fotos/'); return i < 0 ? null : decodeURIComponent(url.slice(i + 21)); };
 
@@ -284,6 +293,8 @@
         };
         // Só manda a promoção quando o banco já tem a coluna (a peça veio com promo_pct).
         if ('promo_pct' in p) campos.promo_pct = p.promo_pct || null;
+        // Idem para a quantidade (coluna criada na migração de 03/12/2026).
+        if (p.temQuantidade) campos.quantidade = qtd(p);
         if (p.id && !p.novo) {
           const [r] = await ok(sb.from('produtos').update({ ...campos, atualizado_em: new Date().toISOString() }).eq('id', p.id).select());
           return mapProduto(r);

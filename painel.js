@@ -43,6 +43,7 @@
     Bracelete: '<path d="M4 16a12 7 0 0 1 24 0"/><path d="M7.5 16a8.5 4.5 0 0 1 17 0"/>',
     Conjunto: '<path d="M6 5c2 8 6 11 10 11s8-3 10-11"/><circle cx="7" cy="24" r="2.6"/><circle cx="25" cy="24" r="2.6"/>',
     Piercing: '<path d="M10 16a6 6 0 1 0 12 0 6 6 0 0 0-6-6"/><circle cx="16" cy="10" r="1.8"/>',
+    Relógio: '<circle cx="16" cy="16" r="6"/><path d="M16 12.5V16l2.5 1.5"/><path d="m12.5 11 1-7h5l1 7m-7 10 1 7h5l1-7"/>',
   };
   const thumb = (p) => p.fotos && p.fotos[0]
     ? `<span class="thumb"><img src="${esc(p.fotos[0])}" alt="" loading="lazy"></span>`
@@ -71,6 +72,9 @@
   const nuvem = () => db && db.modo === 'nuvem';
   const efetivo = (p) => (p.status === 'reservado' && p.reservado_ate && new Date(p.reservado_ate) < new Date()) ? 'disponivel' : p.status;
   const porId = (id) => S.produtos.find(p => p.id === id);
+  // Unidades em estoque (peça antiga sem a coluna: 1, ou 0 se vendida).
+  const qtd = (p) => (p.quantidade == null ? (p.status === 'vendido' ? 0 : 1) : Math.max(0, Number(p.quantidade) || 0));
+  const naVenda = (id) => S.venda.ids.filter(x => x === id).length;
 
   /* ---------- Avisos ---------- */
   let toastT;
@@ -260,9 +264,10 @@
   function pgPecas() {
     const f = S.filtro;
     const aVenda = S.produtos.filter(p => efetivo(p) === 'disponivel');
-    const valor = aVenda.reduce((s, p) => s + p.preco, 0);
+    const valor = aVenda.reduce((s, p) => s + p.preco * qtd(p), 0);
+    const unid = aVenda.reduce((s, p) => s + qtd(p), 0);
     const seg = [['disponivel', 'À venda'], ['reservado', 'Reservadas'], ['vendido', 'Vendidas'], ['', 'Todas']];
-    return `<div class="head"><div><h1>Peças</h1><p>${aVenda.length} ${aVenda.length === 1 ? 'peça' : 'peças'} à venda, somando ${money(valor)}.</p></div>
+    return `<div class="head"><div><h1>Peças</h1><p>${aVenda.length} ${aVenda.length === 1 ? 'peça' : 'peças'} à venda${unid > aVenda.length ? ` (${unid} unidades)` : ''}, somando ${money(valor)}.</p></div>
         <button class="btn gold" data-act="nova">${I.mais}Nova peça</button></div>
       <div class="toolbar">
         <label class="search"><span class="sr">Buscar peça</span>${I.busca}<input class="inp" id="q" type="search" placeholder="Buscar por código ou nome" value="${esc(f.q)}"></label>
@@ -286,7 +291,7 @@
     el.innerHTML = `<div class="list">${itens.map(p => {
       const st = efetivo(p);
       return `<button class="item ${st === 'vendido' ? 'sold' : ''}" data-act="editar" data-id="${esc(p.id)}">${thumb(p)}
-        <span class="t"><b><span class="code">${esc(p.codigo)}</span>${esc(p.nome)}</b><span>${esc(p.tipo)}, ${esc(p.material)}${p.fotos.length ? '' : ' · sem foto'}</span></span>
+        <span class="t"><b><span class="code">${esc(p.codigo)}</span>${esc(p.nome)}</b><span>${esc(p.tipo)}, ${esc(p.material)}${qtd(p) > 1 ? ` · ${qtd(p)} unidades` : ''}${p.fotos.length ? '' : ' · sem foto'}</span></span>
         <span class="r"><b>${emPromo(p) ? `${money(precoPromo(p))} <small class="promo-pct">−${p.promo_pct}%</small>` : money(p.preco)}</b><span class="st ${st}">${ST_PECA[st]}</span></span></button>`;
     }).join('')}</div>`;
   }
@@ -304,10 +309,12 @@
     const id = novo ? (nuvem() ? crypto.randomUUID() : Date.now().toString()) : p.id;
     E = {
       novo, enviadas: [], removidas: [], salvando: false,
-      p: novo ? { id, nome: '', tipo: 'Brinco', material: 'Prata 925', descricao: '', preco: 0, custo: 0, fotos: [], peso_g: 30, status: 'disponivel' } : { ...p, fotos: [...p.fotos] },
+      p: novo ? { id, nome: '', tipo: 'Brinco', material: 'Prata 925', descricao: '', preco: 0, custo: 0, quantidade: 1, fotos: [], peso_g: 30, status: 'disponivel',
+        temQuantidade: !S.produtos.length || S.produtos.some(x => x.temQuantidade) } : { ...p, fotos: [...p.fotos] },
     };
+    const campoQtd = !nuvem() || E.p.temQuantidade;
     const st = efetivo(E.p);
-    const aviso = st === 'vendido' ? `<p class="alert info">Esta peça foi vendida e não aparece na loja. Para devolvê-la à venda, desfaça a venda em Resumo.</p>`
+    const aviso = st === 'vendido' ? `<p class="alert info">Esta peça foi vendida e não aparece na loja.${campoQtd ? ' Se chegaram mais unidades, aumente a quantidade e salve. Se a venda foi engano, desfaça em Resumo.' : ' Para devolvê-la à venda, desfaça a venda em Resumo.'}</p>`
       : st === 'reservado' ? `<p class="alert info">Reservada por uma cliente que está pagando no site, até ${hora(E.p.reservado_ate)}. Se o pagamento não cair, ela volta para a loja sozinha.</p>` : '';
     abrirGaveta(novo ? 'Nova peça' : `<span class="code">${esc(E.p.codigo)}</span>${esc(E.p.nome)}`, `
       ${aviso}
@@ -320,7 +327,7 @@
       </div>
       <div class="row2">
         <label class="field"><span>Material</span><select class="inp" id="eMat">${[...new Set([...D.MATERIAIS, E.p.material])].map(m => `<option ${E.p.material === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
-        <span></span>
+        ${campoQtd ? `<label class="field"><span>Quantidade</span><input class="inp" id="eQtd" type="number" inputmode="numeric" min="${novo ? 1 : 0}" max="999" step="1" value="${esc(qtd(E.p))}"><small>Quantas iguais a esta você tem. Cada venda tira uma.</small></label>` : '<span></span>'}
       </div>
       <div class="row2">
         <label class="field"><span>Preço de venda</span><span class="money"><input class="inp" id="ePreco" inputmode="decimal" value="${moneyInput(E.p.preco)}" placeholder="0,00"></span><small>Preenche sozinho com o custo × ${MARGEM}.</small></label>
@@ -404,6 +411,12 @@
     p.custo = $('eCusto').value.trim() ? parseMoney($('eCusto').value) : 0;
     p.descricao = $('eDesc').value.trim();
     p.peso_g = Math.round(Number(digits($('ePeso').value))) || 30;
+    if ($('eQtd')) {
+      const v = $('eQtd').value.trim();
+      p.quantidade = Number(v);
+      if (!/^\d+$/.test(v) || p.quantidade > 999) return 'A quantidade precisa ser um número inteiro, como 1 ou 3.';
+      if (E.novo && p.quantidade < 1) return 'Uma peça nova precisa ter pelo menos 1 unidade.';
+    }
     if ($('ePromo')) {
       const v = $('ePromo').value.trim().replace('%', '');
       p.promo_pct = v ? Number(v) : null;
@@ -477,12 +490,13 @@
       return;
     }
     el.innerHTML = (q ? '' : `<p class="note">Peças mais recentes. Busque para achar qualquer outra.</p>`) + `<div class="list">${lista.map(p => {
-      const st = efetivo(p), na = S.venda.ids.includes(p.id);
+      const st = efetivo(p), n = naVenda(p.id), q = qtd(p), na = n > 0;
       if (st === 'reservado') {
         return `<div class="item dis">${thumb(p)}<span class="t"><b><span class="code">${esc(p.codigo)}</span>${esc(p.nome)}</b><span>${money(p.preco)}</span></span><span class="r"><span class="st reservado">Reservada no site até ${hora(p.reservado_ate)}</span></span></div>`;
       }
-      return `<button class="item" data-act="por" data-id="${esc(p.id)}" aria-pressed="${na}">${thumb(p)}<span class="t"><b><span class="code">${esc(p.codigo)}</span>${esc(p.nome)}</b><span>${money(p.preco)}</span></span>
-        <span class="r"><span class="add">${na ? 'Na venda ✓' : '+ Adicionar'}</span></span></button>`;
+      const add = !na ? '+ Adicionar' : n >= q ? `Na venda${q > 1 ? ` (${n})` : ''} ✓` : `Na venda (${n}) · + 1`;
+      return `<button class="item" data-act="por" data-id="${esc(p.id)}" aria-pressed="${na}">${thumb(p)}<span class="t"><b><span class="code">${esc(p.codigo)}</span>${esc(p.nome)}</b><span>${money(p.preco)}${q > 1 ? ` · ${q} em estoque` : ''}</span></span>
+        <span class="r"><span class="add">${add}</span></span></button>`;
     }).join('')}</div>`;
   }
 
@@ -505,7 +519,7 @@
       return;
     }
     el.innerHTML = `<h2>Esta venda</h2>
-      <div>${c.itens.map(p => `<div class="tline"><span><span class="code">${esc(p.codigo)}</span><b>${esc(p.nome)}</b></span><span>${money(p.preco)}</span><button class="x" data-act="tirar" data-id="${esc(p.id)}" aria-label="Tirar ${esc(p.codigo)} da venda">${I.x}</button></div>`).join('')}</div>
+      <div>${[...new Set(c.itens)].map(p => { const n = naVenda(p.id); return `<div class="tline"><span><span class="code">${esc(p.codigo)}</span><b>${n > 1 ? `${n}× ` : ''}${esc(p.nome)}</b></span><span>${money(p.preco * n)}</span><button class="x" data-act="tirar" data-id="${esc(p.id)}" aria-label="Tirar ${n > 1 ? 'uma unidade de ' : ''}${esc(p.codigo)} da venda">${I.x}</button></div>`; }).join('')}</div>
       <div class="field"><span>Desconto</span><div class="disc">
         <input class="inp" id="vDesc" inputmode="decimal" placeholder="${v.descTipo === '%' ? 'Ex.: 10' : 'Ex.: 15,00'}" value="${esc(v.desconto)}">
         <div class="seg" role="group" aria-label="Tipo de desconto">${['R$', '%'].map(k => `<button data-act="descTipo" data-k="${k}" aria-pressed="${v.descTipo === k}">${k}</button>`).join('')}</div></div></div>
@@ -551,7 +565,8 @@
     } catch (err) {
       falha(err);
       await carregar(['produtos']);
-      S.venda.ids = S.venda.ids.filter(id => porId(id) && efetivo(porId(id)) === 'disponivel');
+      const cabe = {};
+      S.venda.ids = S.venda.ids.filter(id => { const p = porId(id); cabe[id] = (cabe[id] || 0) + 1; return p && efetivo(p) === 'disponivel' && cabe[id] <= qtd(p); });
       render();
     }
   }
@@ -698,7 +713,8 @@
     });
     const tl = Object.entries(tipos).sort((a, b) => b[1].v - a[1].v);
 
-    const estoque = S.produtos.filter(p => efetivo(p) !== 'vendido');
+    const estoqueP = S.produtos.filter(p => efetivo(p) !== 'vendido');
+    const estoque = estoqueP.flatMap(p => Array(Math.max(1, qtd(p))).fill(p)); // uma entrada por unidade
     const hoje = new Date();
     const atual = ini.getFullYear() === hoje.getFullYear() && ini.getMonth() === hoje.getMonth();
     const nomeMes = ini.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
@@ -970,7 +986,7 @@
     localStorage.setItem('lojaWhatsapp', wa);
     // Só peças à venda e só campos públicos: nunca o custo.
     const produtos = S.produtos.filter(p => efetivo(p) === 'disponivel').map(p => ({
-      id: p.id, code: p.codigo, name: p.nome, type: p.tipo, material: p.material, description: p.descricao, sellPrice: p.preco, createdAt: p.criado_em, fotos: p.fotos,
+      id: p.id, code: p.codigo, name: p.nome, type: p.tipo, material: p.material, description: p.descricao, sellPrice: p.preco, createdAt: p.criado_em, fotos: p.fotos, quantity: qtd(p),
     }));
     baixar('catalogo.js', `// Gerado pelo painel LauSemijoias em ${new Date().toLocaleString('pt-BR')}. Substitua este arquivo sempre que atualizar o estoque.\nwindow.CATALOGO = ${JSON.stringify({ geradoEm: new Date().toISOString(), whatsapp: wa, produtos }, null, 2)};\n`, 'text/javascript');
     toast(`Catálogo gerado com ${produtos.length} ${produtos.length === 1 ? 'peça' : 'peças'}.`);
@@ -1107,12 +1123,13 @@
     },
     venderJa: (b) => { const id = b.dataset.id; if (!S.venda.ids.includes(id)) S.venda.ids.push(id); E = null; location.hash = '#vender'; },
     por: (b) => {
-      const id = b.dataset.id, v = S.venda;
-      v.ids = v.ids.includes(id) ? v.ids.filter(x => x !== id) : [...v.ids, id];
+      // Peça com várias unidades: cada toque soma uma; quando todas já estão na venda, o toque tira todas.
+      const id = b.dataset.id, v = S.venda, p = porId(id);
+      v.ids = naVenda(id) >= qtd(p) ? v.ids.filter(x => x !== id) : [...v.ids, id];
       renderResultados(); renderTicket();
     },
     irTicket: () => $('ticket').scrollIntoView({ behavior: 'smooth', block: 'start' }),
-    tirar: (b) => { S.venda.ids = S.venda.ids.filter(x => x !== b.dataset.id); renderResultados(); renderTicket(); },
+    tirar: (b) => { const i = S.venda.ids.lastIndexOf(b.dataset.id); if (i >= 0) S.venda.ids.splice(i, 1); renderResultados(); renderTicket(); },
     descTipo: (b) => { S.venda.descTipo = b.dataset.k; renderTicket(); },
     pag: (b) => { S.venda.pagamento = b.dataset.k; if (b.dataset.k !== 'Crédito') S.venda.parcelas = 1; renderTicket(); },
     concluir: concluirVenda,
@@ -1231,7 +1248,7 @@
       e.preventDefault();
       const q = norm(e.target.value);
       const p = S.produtos.find(x => norm(x.codigo) === q && efetivo(x) === 'disponivel');
-      if (p && !S.venda.ids.includes(p.id)) { S.venda.ids.push(p.id); S.venda.q = ''; e.target.value = ''; renderResultados(); renderTicket(); toast(`${p.codigo} na venda.`); }
+      if (p && naVenda(p.id) < qtd(p)) { S.venda.ids.push(p.id); S.venda.q = ''; e.target.value = ''; renderResultados(); renderTicket(); toast(`${p.codigo} na venda.`); }
     }
   });
 
